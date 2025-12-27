@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
-from flask import Flask
+import logging
+import time
+from flask import Flask, g, request
 from flask_cors import CORS
 
 from .config import get_config
@@ -18,10 +20,33 @@ def create_app(env_name: str | None = None) -> Flask:
 
     CORS(app)
     configure_logging(app)
+    _register_request_logging(app)
     register_blueprints(app)
     register_error_handlers(app)
 
     return app
+
+
+def _register_request_logging(app: Flask) -> None:
+    """Log cada requisição com método, path, status e duração."""
+    logger = logging.getLogger("app.request")
+
+    @app.before_request
+    def _start_timer():
+        g._start_time = time.perf_counter()
+
+    @app.after_request
+    def _log_request(response):
+        start = getattr(g, "_start_time", None)
+        duration_ms = (time.perf_counter() - start) * 1000 if start else 0
+        logger.info(
+            "%s %s -> %s (%.1fms)",
+            request.method,
+            request.path,
+            response.status_code,
+            duration_ms,
+        )
+        return response
 
 
 def get_env_name() -> str:

@@ -18,7 +18,7 @@ class BaseConfig:
         "postgresql://user:password@localhost/dental_clinic_db",
     )
     JSON_SORT_KEYS: bool = False
-    DEBUG: bool = False
+    DEBUG: bool = True
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 
 
