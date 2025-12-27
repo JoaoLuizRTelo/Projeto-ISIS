@@ -13,8 +13,12 @@ bp = Blueprint("pacientes", __name__, url_prefix="/api/pacientes")
 def listar_pacientes():
     pagina = request.args.get("pagina", 1, type=int)
     limit = request.args.get("limit", 10, type=int)
+    paciente_id = request.args.get("id", type=int)
+    nome = request.args.get("nome", type=str)
+    cpf = request.args.get("cpf", type=str)
+
     resultado = pacientes_service.list_pacientes(
-        current_app.config["DATABASE_URL"], pagina, limit
+        current_app.config["DATABASE_URL"], pagina, limit, paciente_id, nome, cpf
     )
     return jsonify(resultado), 200
 

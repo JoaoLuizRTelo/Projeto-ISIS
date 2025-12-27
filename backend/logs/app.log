@@ -9,3 +9,15 @@
 2025-12-26 12:05:52 [WARNING] werkzeug -  * Debugger is active!
 2025-12-26 12:12:41 [WARNING] werkzeug -  * Debugger is active!
 2025-12-26 12:25:52 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:06:41 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:23:51 [INFO] app.request - POST /api/auth/login -> 200 (2300.0ms)
+2025-12-27 12:24:43 [INFO] app.request - GET /api/pacientes -> 200 (2399.6ms)
+2025-12-27 12:27:19 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:29:16 [INFO] app.request - GET /api/dashboard/hoje -> 200 (2049.8ms)
+2025-12-27 12:29:34 [INFO] app.request - GET /api/pacientes -> 200 (2222.0ms)
+2025-12-27 12:34:53 [INFO] app.request - POST /api/pacientes -> 201 (2771.3ms)
+2025-12-27 12:35:53 [INFO] app.request - GET /api/pacientes -> 200 (1815.1ms)
+2025-12-27 12:38:28 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:39:16 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:43:44 [WARNING] werkzeug -  * Debugger is active!
+2025-12-27 12:43:56 [INFO] app.request - GET /api/pacientes -> 200 (2992.1ms)

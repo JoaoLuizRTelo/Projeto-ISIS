@@ -9,22 +9,53 @@ from ..db import get_connection
 from ..errors import ConflictError, NotFoundError, ValidationError
 
 
-def list_pacientes(dsn: str, page: int, limit: int) -> Dict[str, Any]:
+def list_pacientes(
+    dsn: str,
+    page: int,
+    limit: int,
+    paciente_id: int | None = None,
+    nome: str | None = None,
+    cpf: str | None = None,
+) -> Dict[str, Any]:
     offset = (page - 1) * limit
+
+    # Construir WHERE clause dinamicamente
+    where_clauses = ["ativo = TRUE"]
+    params: List[Any] = []
+
+    if paciente_id is not None:
+        where_clauses.append("id = %s")
+        params.append(paciente_id)
+
+    if nome:
+        where_clauses.append("nome ILIKE %s")
+        params.append(f"%{nome}%")
+
+    if cpf:
+        where_clauses.append("cpf LIKE %s")
+        params.append(f"%{cpf}%")
+
+    where_sql = " AND ".join(where_clauses)
+
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute("SELECT COUNT(*) as total FROM pacientes WHERE ativo = TRUE")
+
+        # Count total com filtros
+        cur.execute(
+            f"SELECT COUNT(*) as total FROM pacientes WHERE {where_sql}", params
+        )
         total = cur.fetchone()["total"]
 
+        # Query principal com filtros
         cur.execute(
-            """
+            f"""
             SELECT id, nome, cpf, email, telefone, cidade, data_primeiro_atendimento
             FROM pacientes
-            WHERE ativo = TRUE
+            WHERE {where_sql}
             ORDER BY data_criacao DESC
             LIMIT %s OFFSET %s
             """,
-            (limit, offset),
+            params + [limit, offset],
         )
         pacientes = cur.fetchall()
 
