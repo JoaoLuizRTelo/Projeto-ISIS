@@ -8,6 +8,7 @@ from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
 from ..errors import AuthError
+from ..utils.serializers import serialize_record
 
 
 def login_user(
@@ -46,4 +47,4 @@ def login_user(
             "tipo_usuario": usuario["tipo_usuario"],
         }
 
-        return token, usuario_dict
+        return token, serialize_record(usuario_dict)

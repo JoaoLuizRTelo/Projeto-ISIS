@@ -21,3 +21,700 @@
 2025-12-27 12:39:16 [WARNING] werkzeug -  * Debugger is active!
 2025-12-27 12:43:44 [WARNING] werkzeug -  * Debugger is active!
 2025-12-27 12:43:56 [INFO] app.request - GET /api/pacientes -> 200 (2992.1ms)
+2025-12-29 21:28:38 [WARNING] werkzeug -  * Debugger is active!
+2025-12-29 21:54:58 [INFO] app.request - POST /api/auth/login -> 200 (1582.2ms)
+2025-12-29 21:55:41 [INFO] app.request - GET /api/pacientes/6 -> 200 (1042.2ms)
+2025-12-29 21:55:59 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:56:00 [INFO] app.request - GET /api/pacientes/1 -> 500 (1373.1ms)
+2025-12-29 21:56:06 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:56:06 [INFO] app.request - GET /api/pacientes/2 -> 500 (1226.4ms)
+2025-12-29 21:57:05 [INFO] app.request - POST /api/pacientes -> 201 (703.4ms)
+2025-12-29 21:57:13 [INFO] app.request - GET /api/pacientes/7 -> 200 (1127.8ms)
+2025-12-29 21:57:26 [INFO] app.request - GET /api/pacientes -> 200 (982.3ms)
+2025-12-29 21:57:50 [INFO] app.request - GET /api/pacientes -> 200 (953.3ms)
+2025-12-29 21:58:00 [INFO] app.request - GET /api/pacientes/4 -> 200 (970.5ms)
+2025-12-29 21:58:09 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:58:09 [INFO] app.request - GET /api/pacientes/1 -> 500 (1166.7ms)
+2025-12-29 21:58:14 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:58:14 [INFO] app.request - GET /api/pacientes/1 -> 500 (1028.3ms)
+2025-12-29 21:58:21 [INFO] app.request - GET /api/pacientes -> 200 (864.8ms)
+2025-12-29 21:58:29 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:58:29 [INFO] app.request - GET /api/pacientes/1 -> 500 (1302.4ms)
+2025-12-29 21:58:32 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:58:32 [INFO] app.request - GET /api/pacientes/2 -> 500 (1018.7ms)
+2025-12-29 21:58:40 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:58:40 [INFO] app.request - GET /api/pacientes/3 -> 500 (1213.7ms)
+2025-12-29 21:58:47 [INFO] app.request - GET /api/pacientes/4 -> 200 (1209.4ms)
+2025-12-29 21:58:50 [INFO] app.request - GET /api/pacientes/5 -> 200 (1145.0ms)
+2025-12-29 21:59:14 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pacientes.py", line 32, in obter_paciente
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 21:59:14 [INFO] app.request - GET /api/pacientes/1 -> 500 (1141.9ms)
+2025-12-29 22:00:18 [INFO] app.request - GET /api/pacientes/5 -> 200 (1242.7ms)
+2025-12-29 22:02:04 [INFO] app.request - PUT /api/pacientes/7 -> 200 (973.2ms)
+2025-12-29 22:02:12 [INFO] app.request - GET /api/pacientes/7 -> 200 (1061.1ms)
+2025-12-29 22:03:48 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 22, in listar_agendamentos
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 22:03:48 [INFO] app.request - GET /api/agendamentos -> 500 (870.2ms)
+2025-12-29 22:04:03 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 22, in listar_agendamentos
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 22:04:03 [INFO] app.request - GET /api/agendamentos -> 500 (926.3ms)
+2025-12-29 22:04:52 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 22, in listar_agendamentos
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 22:04:52 [INFO] app.request - GET /api/agendamentos -> 500 (755.1ms)
+2025-12-29 22:17:14 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 22, in listar_agendamentos
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 22:17:14 [INFO] app.request - GET /api/agendamentos -> 500 (914.3ms)
+2025-12-29 22:18:34 [INFO] app.request - GET /api/pacientes/7 -> 200 (1151.4ms)
+2025-12-29 22:18:49 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 22, in listar_agendamentos
+    return jsonify(resultado), 200
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-29 22:18:49 [INFO] app.request - GET /api/agendamentos -> 500 (953.3ms)
+2025-12-29 22:43:52 [WARNING] werkzeug -  * Debugger is active!
+2025-12-29 22:49:54 [WARNING] werkzeug -  * Debugger is active!
+2025-12-29 22:50:00 [WARNING] werkzeug -  * Debugger is active!
+2025-12-29 22:51:30 [INFO] app.request - GET /api/agendamentos -> 200 (1446.9ms)
+2025-12-30 09:11:24 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:15:14 [INFO] app.request - GET /api/agendamentos -> 200 (1749.8ms)
+2025-12-30 09:16:01 [INFO] app.request - GET /api/agendamentos -> 200 (796.4ms)
+2025-12-30 09:16:12 [INFO] app.request - GET /api/agendamentos -> 200 (998.4ms)
+2025-12-30 09:16:30 [INFO] app.request - GET /api/agendamentos -> 200 (989.0ms)
+2025-12-30 09:16:37 [INFO] app.request - GET /api/agendamentos -> 200 (893.3ms)
+2025-12-30 09:17:38 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 32, in criar_agendamento
+    return jsonify(resultado), 201
+           ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\__init__.py", line 170, in jsonify
+    return current_app.json.response(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 215, in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 180, in dumps
+    return json.dumps(obj, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\json\encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\json\provider.py", line 120, in _default
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+TypeError: Object of type time is not JSON serializable
+2025-12-30 09:17:38 [INFO] app.request - POST /api/agendamentos -> 500 (958.4ms)
+2025-12-30 09:18:28 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:18:47 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:18:54 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:19:00 [WARNING] app.errors - APIError: Horário já agendado para este dentista
+2025-12-30 09:19:00 [INFO] app.request - POST /api/agendamentos -> 409 (938.3ms)
+2025-12-30 09:19:34 [INFO] app.request - POST /api/agendamentos -> 201 (1024.5ms)
+2025-12-30 09:19:44 [INFO] app.request - GET /api/agendamentos -> 200 (727.7ms)
+2025-12-30 09:20:05 [WARNING] app.errors - APIError: Horário já agendado para este dentista
+2025-12-30 09:20:05 [INFO] app.request - POST /api/agendamentos -> 409 (921.4ms)
+2025-12-30 09:20:13 [INFO] app.request - POST /api/agendamentos -> 201 (997.0ms)
+2025-12-30 09:20:26 [INFO] app.request - GET /api/agendamentos -> 200 (1066.3ms)
+2025-12-30 09:21:25 [WARNING] app.errors - APIError: Token ausente
+2025-12-30 09:21:25 [INFO] app.request - GET /api/debitos/paciente/7 -> 401 (1.5ms)
+2025-12-30 09:21:32 [INFO] app.request - GET /api/debitos/paciente/7 -> 200 (819.6ms)
+2025-12-30 09:21:38 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (671.4ms)
+2025-12-30 09:21:54 [INFO] app.request - GET /api/debitos/paciente/2 -> 200 (904.6ms)
+2025-12-30 09:22:03 [INFO] app.request - GET /api/debitos/paciente/3 -> 200 (815.7ms)
+2025-12-30 09:22:06 [INFO] app.request - GET /api/debitos/paciente/4 -> 200 (899.4ms)
+2025-12-30 09:22:09 [INFO] app.request - GET /api/debitos/paciente/6 -> 200 (858.5ms)
+2025-12-30 09:22:12 [INFO] app.request - GET /api/debitos/paciente/5 -> 200 (720.4ms)
+2025-12-30 09:24:02 [INFO] app.request - POST /api/debitos -> 201 (764.2ms)
+2025-12-30 09:58:17 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:21 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:23 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:25 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:28 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:30 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:36 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:39 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:41 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:44 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:48 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:49 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 09:58:51 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:26 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:30 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:34 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:35 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:37 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:39 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:41 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:44 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:45 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:01:48 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:02:11 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:21:42 [WARNING] werkzeug -  * Debugger is active!
+2025-12-30 10:21:51 [INFO] app.request - POST /api/auth/login -> 200 (1000.5ms)
+2025-12-30 10:22:16 [INFO] app.request - GET /api/pacientes -> 200 (959.3ms)
+2025-12-30 10:22:26 [INFO] app.request - GET /api/dashboard/hoje -> 200 (403.7ms)
+2025-12-30 10:24:22 [INFO] app.request - POST /api/pacientes -> 201 (915.4ms)
+2025-12-30 10:24:39 [INFO] app.request - GET /api/pacientes/8 -> 200 (841.7ms)
+2025-12-30 10:25:52 [INFO] app.request - PUT /api/pacientes/8 -> 200 (786.2ms)
+2025-12-30 10:26:01 [INFO] app.request - GET /api/pacientes/8 -> 200 (1066.5ms)
+2025-12-30 10:26:49 [INFO] app.request - GET /api/agendamentos -> 200 (843.6ms)
+2025-12-30 10:27:13 [INFO] app.request - POST /api/agendamentos -> 201 (1085.3ms)
+2025-12-30 10:27:25 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (620.6ms)
+2025-12-30 10:28:12 [INFO] app.request - POST /api/debitos -> 201 (922.3ms)
+2025-12-30 10:28:20 [INFO] app.request - GET /api/pacientes/8 -> 200 (421.9ms)

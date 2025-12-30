@@ -10,6 +10,7 @@ from .config import get_config
 from .errors import register_error_handlers
 from .logging_config import configure_logging
 from .routes import register_blueprints
+from .utils.json_encoder import CustomJSONEncoder
 
 
 def create_app(env_name: str | None = None) -> Flask:
@@ -17,6 +18,9 @@ def create_app(env_name: str | None = None) -> Flask:
     app = Flask(__name__)
     config_obj = get_config(env_name)
     app.config.from_object(config_obj)
+
+    # Registra o JSON encoder customizado para Decimal, date e time
+    app.json_encoder = CustomJSONEncoder
 
     CORS(app)
     configure_logging(app)

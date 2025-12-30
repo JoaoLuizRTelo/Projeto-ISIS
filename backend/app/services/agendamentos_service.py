@@ -1,11 +1,21 @@
 from __future__ import annotations
 
+from datetime import date, time
 from typing import Any, Dict, List
 
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
 from ..errors import ConflictError, ValidationError
+from ..utils.serializers import serialize_record
+
+
+def _serialize_agendamento(agendamento: dict) -> dict:
+    """
+    DEPRECATED: Usar serialize_record() do utils/serializers.py em vez disso.
+    Mantido para compatibilidade.
+    """
+    return serialize_record(agendamento)
 
 
 def list_agendamentos(dsn: str, filtros: Dict[str, Any]) -> Dict[str, List[dict]]:
@@ -42,7 +52,10 @@ def list_agendamentos(dsn: str, filtros: Dict[str, Any]) -> Dict[str, List[dict]
         cur.execute(sql, params)
         agendamentos = cur.fetchall()
 
-    return {"agendamentos": agendamentos}
+    # Serializa cada agendamento para evitar erro JSON
+    agendamentos_serializados = [_serialize_agendamento(ag) for ag in agendamentos]
+
+    return serialize_record({"agendamentos": agendamentos_serializados})
 
 
 def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
@@ -74,9 +87,11 @@ def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         "mensagem": "Agendamento criado com sucesso",
-        "agendamento": {
-            "id": agendamento[0],
-            "data": agendamento[1],
-            "hora": agendamento[2],
-        },
+        "agendamento": serialize_record(
+            {
+                "id": agendamento[0],
+                "data": agendamento[1],
+                "hora": agendamento[2],
+            }
+        ),
     }

@@ -5,6 +5,7 @@ from typing import Any, Dict
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
+from ..utils.serializers import serialize_record
 
 
 def indicadores_hoje(dsn: str) -> Dict[str, Any]:
@@ -32,4 +33,4 @@ def indicadores_hoje(dsn: str) -> Dict[str, Any]:
             )
             indicador = cur.fetchone()
 
-    return {"indicador": indicador}
+    return serialize_record({"indicador": indicador})

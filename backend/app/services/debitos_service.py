@@ -6,6 +6,7 @@ from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
 from ..errors import ValidationError
+from ..utils.serializers import serialize_record
 
 
 def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict]]:
@@ -23,7 +24,7 @@ def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict
         )
         debitos = cur.fetchall()
 
-    return {"debitos": debitos}
+    return serialize_record({"debitos": debitos})
 
 
 def create_debito(
@@ -54,9 +55,11 @@ def create_debito(
 
     return {
         "mensagem": "Débito criado com sucesso",
-        "debito": {
-            "id": debito[0],
-            "valor": float(debito[1]),
-            "data_vencimento": debito[2],
-        },
+        "debito": serialize_record(
+            {
+                "id": debito[0],
+                "valor": debito[1],
+                "data_vencimento": debito[2],
+            }
+        ),
     }

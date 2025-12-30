@@ -5,6 +5,7 @@ from typing import Dict, List
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
+from ..utils.serializers import serialize_record
 
 
 def listar_notificacoes(
@@ -21,4 +22,4 @@ def listar_notificacoes(
         cur.execute(query, params)
         notificacoes = cur.fetchall()
 
-    return {"notificacoes": notificacoes}
+    return serialize_record({"notificacoes": notificacoes})

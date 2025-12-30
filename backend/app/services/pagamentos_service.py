@@ -4,6 +4,7 @@ from typing import Any, Dict
 
 from ..db import get_connection
 from ..errors import ValidationError
+from ..utils.serializers import serialize_record
 
 
 def registrar_pagamento(
@@ -34,9 +35,11 @@ def registrar_pagamento(
 
     return {
         "mensagem": "Pagamento registrado com sucesso",
-        "pagamento": {
-            "id": pagamento[0],
-            "valor": float(pagamento[1]),
-            "data": str(pagamento[2]),
-        },
+        "pagamento": serialize_record(
+            {
+                "id": pagamento[0],
+                "valor": pagamento[1],
+                "data": pagamento[2],
+            }
+        ),
     }

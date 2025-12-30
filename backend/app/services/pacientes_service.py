@@ -7,6 +7,7 @@ from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
 from ..errors import ConflictError, NotFoundError, ValidationError
+from ..utils.serializers import serialize_record
 
 
 def list_pacientes(
@@ -59,7 +60,9 @@ def list_pacientes(
         )
         pacientes = cur.fetchall()
 
-    return {"pacientes": pacientes, "total": total, "pagina": page, "limit": limit}
+    return serialize_record(
+        {"pacientes": pacientes, "total": total, "pagina": page, "limit": limit}
+    )
 
 
 def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
@@ -103,12 +106,14 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         )
         agendamentos = cur.fetchall()
 
-    return {
-        "paciente": paciente,
-        "historico": historico,
-        "debitos": debitos,
-        "agendamentos": agendamentos,
-    }
+    return serialize_record(
+        {
+            "paciente": paciente,
+            "historico": historico,
+            "debitos": debitos,
+            "agendamentos": agendamentos,
+        }
+    )
 
 
 def create_paciente(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
@@ -145,12 +150,14 @@ def create_paciente(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         "mensagem": "Paciente criado com sucesso",
-        "paciente": {
-            "id": paciente[0],
-            "nome": paciente[1],
-            "cpf": paciente[2],
-            "email": paciente[3],
-        },
+        "paciente": serialize_record(
+            {
+                "id": paciente[0],
+                "nome": paciente[1],
+                "cpf": paciente[2],
+                "email": paciente[3],
+            }
+        ),
     }
 
 
@@ -189,5 +196,7 @@ def update_paciente(
 
     return {
         "mensagem": "Paciente atualizado com sucesso",
-        "paciente": {"id": paciente[0], "nome": paciente[1], "email": paciente[2]},
+        "paciente": serialize_record(
+            {"id": paciente[0], "nome": paciente[1], "email": paciente[2]}
+        ),
     }
