@@ -718,3 +718,91 @@ TypeError: Object of type time is not JSON serializable
 2025-12-30 10:27:25 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (620.6ms)
 2025-12-30 10:28:12 [INFO] app.request - POST /api/debitos -> 201 (922.3ms)
 2025-12-30 10:28:20 [INFO] app.request - GET /api/pacientes/8 -> 200 (421.9ms)
+2025-12-31 09:03:17 [WARNING] werkzeug -  * Debugger is active!
+2025-12-31 09:23:22 [INFO] app.request - POST /api/auth/login -> 200 (1500.4ms)
+2025-12-31 09:27:14 [INFO] app.request - GET /api/notificacoes -> 200 (1010.0ms)
+2025-12-31 09:34:48 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+2025-12-31 09:34:48 [INFO] app.request - GET /api/health
+ -> 404 (3.6ms)
+2025-12-31 09:35:07 [INFO] app.request - GET /api/health -> 200 (1270.4ms)
+2025-12-31 09:40:27 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+2025-12-31 09:40:27 [INFO] app.request - GET /api/procedimentos
+Headers: Authorization: Bearer SEU_TOKEN
+ -> 404 (3.0ms)
+2025-12-31 09:40:38 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+2025-12-31 09:40:38 [INFO] app.request - GET /api/procedimentos -> 404 (2.2ms)
+2025-12-31 09:40:56 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+2025-12-31 09:40:56 [INFO] app.request - GET /api/procedimentos -> 404 (1.5ms)
+2025-12-31 09:41:42 [WARNING] app.errors - APIError: Campos obrigatórios faltando
+2025-12-31 09:41:42 [INFO] app.request - POST /api/pagamentos -> 400 (2.1ms)
+2025-12-31 09:42:30 [WARNING] app.errors - APIError: Campos obrigatórios faltando
+2025-12-31 09:42:30 [INFO] app.request - POST /api/pagamentos -> 400 (1.9ms)
+2025-12-31 09:46:04 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (1330.4ms)
+2025-12-31 09:47:34 [WARNING] app.errors - APIError: Campos obrigatórios faltando
+2025-12-31 09:47:34 [INFO] app.request - POST /api/pagamentos -> 400 (1.7ms)
+2025-12-31 14:52:29 [WARNING] werkzeug -  * Debugger is active!
+2025-12-31 14:52:36 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pagamentos.py", line 15, in registrar_pagamento
+    resultado = pagamentos_service.registrar_pagamento(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\services\pagamentos_service.py", line 19, in registrar_pagamento
+    cur.execute(
+psycopg2.errors.InvalidTextRepresentation: invalid input value for enum tipo_pagamento: "PIX"
+LINE 3:             VALUES (1, 1, 100.0, 'PIX', CURRENT_DATE, 1, 'PI...
+                                         ^
+
+2025-12-31 14:52:37 [INFO] app.request - POST /api/pagamentos -> 500 (1794.4ms)
+2025-12-31 14:55:11 [INFO] app.request - GET /api/health -> 200 (935.5ms)
+2025-12-31 14:55:23 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\pagamentos.py", line 15, in registrar_pagamento
+    resultado = pagamentos_service.registrar_pagamento(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\services\pagamentos_service.py", line 19, in registrar_pagamento
+    cur.execute(
+psycopg2.errors.InvalidTextRepresentation: invalid input value for enum tipo_pagamento: "PIX"
+LINE 3:             VALUES (1, 1, 100.0, 'PIX', CURRENT_DATE, 1, 'PI...
+                                         ^
+
+2025-12-31 14:55:23 [INFO] app.request - POST /api/pagamentos -> 500 (947.7ms)
+2025-12-31 14:59:30 [INFO] app.request - POST /api/pagamentos -> 201 (1017.2ms)
+2025-12-31 14:59:41 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (973.7ms)
+2025-12-31 15:00:35 [INFO] app.request - POST /api/pagamentos -> 201 (824.0ms)
+2025-12-31 15:00:45 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (948.9ms)
+2025-12-31 15:05:58 [INFO] app.request - POST /api/pagamentos -> 201 (933.4ms)
+2025-12-31 15:06:08 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (986.9ms)
+2025-12-31 15:07:13 [INFO] app.request - POST /api/debitos -> 201 (825.5ms)
+2025-12-31 15:07:21 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (822.3ms)
+2025-12-31 15:07:58 [INFO] app.request - POST /api/debitos -> 201 (883.7ms)
+2025-12-31 15:08:04 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (897.5ms)
+2025-12-31 15:08:44 [INFO] app.request - POST /api/debitos -> 201 (837.9ms)
+2025-12-31 15:08:56 [INFO] app.request - GET /api/debitos/paciente/1 -> 200 (892.0ms)
+2025-12-31 15:15:03 [INFO] app.request - GET /api/pacientes/1 -> 200 (1782.3ms)
+2025-12-31 15:15:48 [INFO] app.request - GET /api/pacientes/8 -> 200 (1288.4ms)
+2025-12-31 15:19:37 [WARNING] app.errors - HTTPException: 405 Method Not Allowed: The method is not allowed for the requested URL.
+2025-12-31 15:19:37 [INFO] app.request - GET /api/pagamentos -> 405 (5.5ms)
+2025-12-31 15:20:03 [INFO] app.request - POST /api/auth/login -> 200 (1298.3ms)
+2025-12-31 15:20:35 [WARNING] app.errors - HTTPException: 405 Method Not Allowed: The method is not allowed for the requested URL.
+2025-12-31 15:20:35 [INFO] app.request - GET /api/pagamentos -> 405 (1.5ms)
+2025-12-31 15:23:12 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
+2025-12-31 15:23:12 [INFO] app.request - GET /api/dashboard/kpis -> 404 (3.4ms)
+2025-12-31 15:23:24 [INFO] app.request - GET /api/dashboard/hoje -> 200 (906.2ms)
