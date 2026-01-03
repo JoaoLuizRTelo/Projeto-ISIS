@@ -806,3 +806,4 @@ LINE 3:             VALUES (1, 1, 100.0, 'PIX', CURRENT_DATE, 1, 'PI...
 2025-12-31 15:23:12 [WARNING] app.errors - HTTPException: 404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.
 2025-12-31 15:23:12 [INFO] app.request - GET /api/dashboard/kpis -> 404 (3.4ms)
 2025-12-31 15:23:24 [INFO] app.request - GET /api/dashboard/hoje -> 200 (906.2ms)
+2026-01-02 10:53:46 [WARNING] werkzeug -  * Debugger is active!

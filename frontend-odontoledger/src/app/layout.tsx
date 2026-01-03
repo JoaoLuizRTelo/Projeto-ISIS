@@ -1,5 +1,6 @@
 "use client";
 
+import "./globals.css";
 import { Inter } from "next/font/google";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
@@ -19,8 +20,8 @@ export default function RootLayout({
       <body className={`${inter.className} bg-gray-50`}>
         <QueryClientProvider client={queryClient}>
           <div className="min-h-screen flex flex-col">
-            <Navbar />
-            <main className="flex-1 p-6">{children}</main>
+            {/* <Navbar /> */}
+            <main className="flex-1">{children}</main>
           </div>
         </QueryClientProvider>
       </body>

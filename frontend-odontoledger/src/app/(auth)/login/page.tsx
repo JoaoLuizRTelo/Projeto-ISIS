@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Image from "next/image";
 import {
   Card,
   CardContent,
@@ -40,26 +41,20 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center relative overflow-hidden"
-      style={{
-        backgroundColor: "#e0f2fe",
-        backgroundImage: `
-          linear-gradient(to right, #bae6fd 1px, transparent 1px),
-          linear-gradient(to bottom, #bae6fd 1px, transparent 1px),
-          linear-gradient(to right, #7dd3fc 1px, transparent 1px),
-          linear-gradient(to bottom, #7dd3fc 1px, transparent 1px)
-        `,
-        backgroundSize: "80px 80px, 80px 80px, 20px 20px, 20px 20px",
-        backgroundPosition: "0 0, 0 0, 0 0, 0 0",
-      }}
+      className="h-screen flex items-center justify-center relative overflow-hidden "
     >
-      <div className="w-full max-w-md px-4">
-        <Card className="backdrop-blur-xl bg-white/30 border border-white/40 rounded-2xl shadow-2xl">
+      {/* <Image src="/Frame 1.png" alt="Background" fill className="object-cover" /> */}
+      <div className="absolute lg:flex hidden bg-[#9da5cb] w-[130vw] h-[40vw] rotate-10  top-[20vw]" style={{boxShadow: "30px 0 30px rgba(0,0,0,0.5)"}}></div>
+      <div className="absolute lg:flex hidden bg-[#a2a8ce] w-[130vw] h-[40vw] rotate-10  top-[25vw]"></div>
+      <div className="absolute lg:flex hidden bg-[#9DB7CB] w-[130vw] h-[60vw] rotate-45 left-[-50vw] top-[20vw]" style={{boxShadow: "100px 0 20px rgba(0,0,0,0.5)"}}></div>
+      <div className="absolute lg:flex hidden bg-[#a5bbcd] w-[130vw] h-[60vw] rotate-45 left-[-55vw] top-[20vw]"></div>
+      <div className="w-full max-w-md px-4 overflow-hidden">
+        <Card className="backdrop-blur-md bg-white/30 border border-black/20 rounded-2xl">
           <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-3xl font-bold text-blue-900">
-              🦷 OdontoLedger
+            <CardTitle className="text-3xl font-bold text-black">
+              Odonto Ledger
             </CardTitle>
-            <CardDescription className="text-blue-700/80 text-sm">
+            <CardDescription className="text-black text-sm">
               Entre com suas credenciais para acessar o sistema
             </CardDescription>
           </CardHeader>
@@ -67,7 +62,7 @@ export default function LoginPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-blue-900 font-medium">
+                <Label htmlFor="email" className="text-black font-medium">
                   Email
                 </Label>
                 <Input
@@ -83,7 +78,7 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="senha" className="text-blue-900 font-medium">
+                <Label htmlFor="senha" className="text-black font-medium">
                   Senha
                 </Label>
                 <Input
