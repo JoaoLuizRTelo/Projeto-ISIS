@@ -1,3 +1,5 @@
+//frontend-odontoledger\src\app\(auth)\login\page.tsx
+
 "use client";
 
 import { useState } from "react";
@@ -6,7 +8,7 @@ import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Image from "next/image";
+
 import {
   Card,
   CardContent,
@@ -14,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { odontoledgerApi } from "@/lib/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -30,11 +33,17 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login(email, senha);
-      router.push("/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao fazer login");
-    } finally {
+      const resp = await odontoledgerApi.auth.login({ email, senha });
+      const { token, usuario } = resp.data;
+      login(token, usuario);
+      router.push("/dashboard");
+    } catch (err: any) {
+const msg =
+        err?.response?.data?.mensagem ||
+        err?.response?.data?.erro ||
+        "Erro ao fazer login";
+      setError(msg);
+        } finally {
       setLoading(false);
     }
   };

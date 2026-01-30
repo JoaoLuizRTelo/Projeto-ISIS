@@ -1,9 +1,15 @@
 import { create } from 'zustand';
 
+interface Usuario {
+  id: number;
+  nome: string;
+  email: string;
+}
+
 interface AuthState {
   token: string | null;
-  usuario: { id: number; nome: string; email: string } | null;
-  login: (token: string, usuario: any) => void;
+  usuario: Usuario | null;
+  login: (token: string, usuario: Usuario) => void;
   logout: () => void;
 }
 
@@ -11,11 +17,17 @@ export const useAuthStore = create<AuthState>((set) => ({
   token: null,
   usuario: null,
   login: (token, usuario) => {
-    localStorage.setItem('token', token);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('token', token);
+      localStorage.setItem('usuario', JSON.stringify(usuario));
+    }
     set({ token, usuario });
   },
   logout: () => {
-    localStorage.removeItem('token');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+    }
     set({ token: null, usuario: null });
-  }
+  },
 }));
