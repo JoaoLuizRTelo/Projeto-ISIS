@@ -22,6 +22,9 @@ export const odontoledgerApi = {
     login: (data: { email: string; senha: string }) =>
       api.post('/auth/login', data),
   },
+  dashboard: {
+    indicadoresHoje: () => api.get('/dashboard/hoje'),
+  },
 };
 
 export default api;
