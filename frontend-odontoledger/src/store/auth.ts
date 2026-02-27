@@ -1,4 +1,5 @@
-import { create } from 'zustand';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
 
 interface Usuario {
   id: number;
@@ -9,25 +10,32 @@ interface Usuario {
 interface AuthState {
   token: string | null;
   usuario: Usuario | null;
+  isInitialized: boolean;
   login: (token: string, usuario: Usuario) => void;
   logout: () => void;
+  setInitialized: (val: boolean) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  token: null,
-  usuario: null,
-  login: (token, usuario) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('token', token);
-      localStorage.setItem('usuario', JSON.stringify(usuario));
-    }
-    set({ token, usuario });
-  },
-  logout: () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('usuario');
-    }
-    set({ token: null, usuario: null });
-  },
-}));
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      token: null,
+      usuario: null,
+      isInitialized: false,
+      login: (token, usuario) => {
+        set({ token, usuario });
+      },
+      logout: () => {
+        set({ token: null, usuario: null });
+      },
+      setInitialized: (val) => set({ isInitialized: val }),
+    }),
+    {
+      name: "auth-storage",
+      storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        state?.setInitialized(true);
+      },
+    },
+  ),
+);

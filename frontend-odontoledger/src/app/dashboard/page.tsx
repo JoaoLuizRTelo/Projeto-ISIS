@@ -1,9 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/store/auth';
-import { odontoledgerApi } from '@/lib/api';
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/store/auth";
+import { odontoledgerApi } from "@/lib/api";
+
+const DEBITOS_REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutos em ms
 
 interface DashboardData {
   total_devido: number;
@@ -13,10 +15,9 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const { token, usuario, login } = useAuthStore();
-  const [checking, setChecking] = useState(true);
+  const { token, usuario } = useAuthStore();
   const [loading, setLoading] = useState(false);
+  const [loadingDebitos, setLoadingDebitos] = useState(false);
   const [data, setData] = useState<DashboardData>({
     total_devido: 0,
     agendamentos_hoje: 0,
@@ -24,49 +25,59 @@ export default function DashboardPage() {
     receita_dia: 0,
   });
   const [error, setError] = useState<string | null>(null);
+  const [ultimaAtualizacaoDebitos, setUltimaAtualizacaoDebitos] =
+    useState<Date | null>(null);
 
-  useEffect(() => {
-    // Verifica autenticação
-    if (!token && typeof window !== 'undefined') {
-      const storedToken = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('usuario');
-
-      if (storedToken && storedUser) {
-        try {
-          const parsedUser = JSON.parse(storedUser);
-          login(storedToken, parsedUser);
-          setChecking(false);
-          return;
-        } catch {
-          localStorage.removeItem('token');
-          localStorage.removeItem('usuario');
-        }
-      }
+  // Busca apenas o total em débitos
+  const fetchTotalDevido = useCallback(async () => {
+    if (!token) return;
+    setLoadingDebitos(true);
+    try {
+      const resp = await odontoledgerApi.dashboard.indicadoresHoje();
+      const indicador = resp.data?.indicador ?? resp.data ?? {};
+      setData((prev) => ({
+        ...prev,
+        total_devido: indicador.total_devido ?? 0,
+      }));
+      setUltimaAtualizacaoDebitos(new Date());
+    } catch (err) {
+      console.error("Erro ao atualizar total em débitos:", err);
+    } finally {
+      setLoadingDebitos(false);
     }
-
-    if (!token) {
-      router.replace('/login');
-    } else {
-      setChecking(false);
-    }
-  }, [token, router, login]);
+  }, [token]);
 
   // Busca dados do dashboard quando autenticado
   useEffect(() => {
-    if (!checking && token) {
+    if (token) {
       fetchDashboardData();
     }
-  }, [checking, token]);
+  }, [token]);
+
+  // Atualiza total em débitos a cada 10 minutos
+  useEffect(() => {
+    if (!token) return;
+    const interval = setInterval(fetchTotalDevido, DEBITOS_REFRESH_INTERVAL);
+    return () => clearInterval(interval);
+  }, [token, fetchTotalDevido]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
     setError(null);
     try {
       const resp = await odontoledgerApi.dashboard.indicadoresHoje();
-      setData(resp.data);
+      const indicador = resp.data?.indicador ?? resp.data ?? {};
+      setData({
+        total_devido: indicador.total_devido ?? 0,
+        agendamentos_hoje: indicador.agendamentos_hoje ?? 0,
+        pacientes_ativos:
+          indicador.total_pacientes ?? indicador.pacientes_ativos ?? 0,
+        receita_dia: indicador.receita_dia ?? 0,
+      });
+      setUltimaAtualizacaoDebitos(new Date());
     } catch (err: any) {
-      console.error('Erro ao buscar dashboard:', err);
-      setError('Erro ao carregar dados do dashboard');
+      console.error("Erro ao buscar dashboard:", err);
+      setError("Erro ao carregar dados do dashboard");
       // Usa valores padrão mesmo se der erro
       setData({
         total_devido: 0,
@@ -79,19 +90,11 @@ export default function DashboardPage() {
     }
   };
 
-  if (checking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <p className="text-slate-500">Carregando dashboard...</p>
-      </div>
-    );
-  }
-
   // Formatar como moeda
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
     }).format(value);
   };
 
@@ -100,7 +103,7 @@ export default function DashboardPage() {
       <header className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <span className="text-sm text-slate-600">
-          Logado como: {usuario?.nome ?? 'Usuário'}
+          Logado como: {usuario?.nome ?? "Usuário"}
         </span>
       </header>
 
@@ -138,12 +141,35 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* Total em débitos 👈 AQUI ESTÁ! */}
+          {/* Total em débitos */}
           <div className="rounded-xl bg-white shadow p-4 border-l-4 border-red-500">
-            <p className="text-sm text-slate-500">Total em débitos</p>
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-slate-500">Total em débitos</p>
+              <button
+                onClick={fetchTotalDevido}
+                disabled={loadingDebitos}
+                title="Atualizar agora"
+                className="text-slate-400 hover:text-red-500 transition-colors disabled:opacity-40 text-xs"
+              >
+                {loadingDebitos ? "↻" : "⟳"}
+              </button>
+            </div>
             <p className="text-2xl font-semibold text-red-600">
-              {formatCurrency(data.total_devido)}
+              {loadingDebitos ? (
+                <span className="text-base text-slate-400">Atualizando...</span>
+              ) : (
+                formatCurrency(data.total_devido)
+              )}
             </p>
+            {ultimaAtualizacaoDebitos && (
+              <p className="text-xs text-slate-400 mt-1">
+                Atualizado às{" "}
+                {ultimaAtualizacaoDebitos.toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+            )}
           </div>
         </div>
       )}

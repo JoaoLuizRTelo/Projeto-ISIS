@@ -13,24 +13,14 @@ def indicadores_hoje(dsn: str) -> Dict[str, Any]:
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
             """
-            SELECT * FROM indicadores_desempenho
-            WHERE data_indicador = CURRENT_DATE
+            SELECT
+                (SELECT COUNT(*) FROM pacientes) AS total_pacientes,
+                (SELECT COUNT(*) FROM pacientes WHERE data_criacao::date = CURRENT_DATE) AS pacientes_novos,
+                (SELECT COUNT(*) FROM agendamentos WHERE data_agendamento = CURRENT_DATE) AS agendamentos_hoje,
+                (SELECT COUNT(*) FROM agendamentos WHERE data_agendamento = CURRENT_DATE AND status = 'confirmado') AS confirmados,
+                (SELECT COALESCE(SUM(saldo_devedor), 0) FROM debitos WHERE saldo_devedor > 0) AS total_devido
             """
         )
         indicador = cur.fetchone()
-
-        if not indicador:
-            cur.execute(
-                """
-                SELECT 
-                    COUNT(DISTINCT p.id) as total_pacientes,
-                    COALESCE(SUM(CASE WHEN p.data_criacao::date = CURRENT_DATE THEN 1 ELSE 0 END), 0) as pacientes_novos,
-                    COUNT(DISTINCT a.id) as agendamentos_hoje,
-                    COUNT(DISTINCT CASE WHEN a.data_agendamento = CURRENT_DATE AND a.status = 'confirmado' THEN a.id END) as confirmados
-                FROM pacientes p
-                CROSS JOIN agendamentos a
-                """
-            )
-            indicador = cur.fetchone()
 
     return serialize_record({"indicador": indicador})

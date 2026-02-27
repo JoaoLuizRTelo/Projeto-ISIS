@@ -27,3 +27,26 @@ def criar_debito():
         getattr(request, "usuario_id", None),
     )
     return jsonify(resultado), 201
+
+
+@bp.route("/<int:debito_id>", methods=["PUT"])
+@require_token
+def atualizar_debito(debito_id: int):
+    dados = request.get_json() or {}
+    resultado = debitos_service.update_debito(
+        current_app.config["DATABASE_URL"], debito_id, dados
+    )
+    return jsonify(resultado), 200
+
+
+@bp.route("/<int:debito_id>/pagamento", methods=["POST"])
+@require_token
+def registrar_pagamento(debito_id: int):
+    dados = request.get_json() or {}
+    valor_pago = dados.get("valor_pago")
+    if valor_pago is None:
+        return jsonify({"erro": "Campo 'valor_pago' é obrigatório"}), 400
+    resultado = debitos_service.registrar_pagamento(
+        current_app.config["DATABASE_URL"], debito_id, float(valor_pago)
+    )
+    return jsonify(resultado), 200
