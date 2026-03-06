@@ -1793,3 +1793,5 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe3 in position 108: invali
 2026-03-06 17:50:06 [INFO] app.request - GET /api/dashboard/hoje -> 200 (1575.4ms)
 2026-03-06 18:00:05 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
 2026-03-06 18:00:07 [INFO] app.request - GET /api/dashboard/hoje -> 200 (1631.4ms)
+2026-03-06 18:10:05 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
+2026-03-06 18:10:07 [INFO] app.request - GET /api/dashboard/hoje -> 200 (1925.2ms)
