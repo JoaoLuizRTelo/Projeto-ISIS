@@ -253,7 +253,30 @@ export default function GerenciarDebitosPage() {
               onClick={() => router.back()}
               className="text-slate-400 hover:text-slate-700 transition-colors"
             >
-              ←
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 100 100"
+                width="32"
+                height="32"
+              >
+                <line
+                  x1="75"
+                  y1="50"
+                  x2="25"
+                  y2="50"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+                <polyline
+                  points="45,30 25,50 45,70"
+                  fill="none"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
             <div>
               <h1 className="text-xl font-bold text-slate-800">Débitos</h1>

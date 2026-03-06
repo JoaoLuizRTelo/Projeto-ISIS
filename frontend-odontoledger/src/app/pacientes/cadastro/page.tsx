@@ -134,7 +134,30 @@ export default function CadastroPacientePage() {
             onClick={() => router.back()}
             className="text-slate-500 hover:text-slate-800 transition-colors text-sm"
           >
-            ← Voltar
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 100 100"
+                width="32"
+                height="32"
+              >
+                <line
+                  x1="75"
+                  y1="50"
+                  x2="25"
+                  y2="50"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+                <polyline
+                  points="45,30 25,50 45,70"
+                  fill="none"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
           </button>
           <h1 className="text-2xl font-bold text-slate-800">
             Cadastro de Paciente

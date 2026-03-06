@@ -58,6 +58,20 @@ export const odontoledgerApi = {
     registrarPagamento: (id: number, valorPago: number) =>
       api.post(`/debitos/${id}/pagamento`, { valor_pago: valorPago }),
   },
+  agendamentos: {
+    listar: (params?: {
+      data?: string;
+      dentista_id?: number;
+      status?: string;
+    }) => api.get("/agendamentos", { params }),
+    criar: (data: {
+      paciente_id: number;
+      dentista_id: number;
+      data_agendamento: string;
+      hora_agendamento: string;
+      tipo_consulta?: string;
+    }) => api.post("/agendamentos", data),
+  },
 };
 
 export default api;

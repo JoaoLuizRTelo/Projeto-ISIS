@@ -7,7 +7,6 @@ import { useAuthStore } from "@/store/auth";
 const PACIENTES_LINKS = [
   { href: "/pacientes", label: "Ver Pacientes" },
   { href: "/pacientes/cadastro", label: "Cadastrar Paciente" },
-  { href: "/pacientes/editar", label: "Editar Paciente" },
 ];
 
 const NAV_LINKS = [

@@ -49,6 +49,15 @@ const ESTADOS_BR = [
   "TO",
 ];
 
+function maskCPF(value: string) {
+  return value
+    .replace(/\D/g, "")
+    .slice(0, 11)
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+}
+
 function maskTelefone(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 11);
   if (digits.length <= 10)
@@ -119,6 +128,7 @@ export default function EditarPacientePage() {
   ) => {
     const { name, value } = e.target;
     let v = value;
+    if (name === "cpf") v = maskCPF(value);
     if (name === "telefone") v = maskTelefone(value);
     if (name === "cep") v = maskCEP(value);
     setForm((prev) => ({ ...prev, [name]: v }));
@@ -161,7 +171,30 @@ export default function EditarPacientePage() {
             onClick={() => router.back()}
             className="text-slate-500 hover:text-slate-800 transition-colors text-sm"
           >
-            ← Voltar
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 100 100"
+              width="32"
+              height="32"
+            >
+              <line
+                x1="75"
+                y1="50"
+                x2="25"
+                y2="50"
+                stroke="#2d6be4"
+                strokeWidth="8"
+                strokeLinecap="round"
+              />
+              <polyline
+                points="45,30 25,50 45,70"
+                fill="none"
+                stroke="#2d6be4"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-800">
