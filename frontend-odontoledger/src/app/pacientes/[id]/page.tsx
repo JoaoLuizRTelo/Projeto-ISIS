@@ -133,14 +133,14 @@ export default function DetalhePacientePage() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   if (erro || !dados)
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3">
+      <div className="bg-slate-50 flex flex-col items-center justify-center gap-3">
         <p className="text-red-600 text-sm">{erro ?? "Erro desconhecido."}</p>
         <button
           onClick={() => router.back()}
@@ -178,7 +178,7 @@ export default function DetalhePacientePage() {
   const totalDevido = debitos.reduce((acc, d) => acc + d.saldo_devedor, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
+    <div className="bg-slate-50 p-6">
       <div className="max-w-5xl mx-auto space-y-5">
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-4">

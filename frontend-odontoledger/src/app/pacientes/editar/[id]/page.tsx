@@ -157,13 +157,13 @@ export default function EditarPacientePage() {
 
   if (loadingDados)
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
+    <div className="bg-slate-50 p-6">
       <div className="max-w-2xl mx-auto">
         {/* Cabeçalho */}
         <div className="mb-6 flex items-center gap-3">

@@ -77,7 +77,7 @@ export default function PacientesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
+    <div className="bg-slate-50 p-6">
       <div className="max-w-6xl mx-auto">
         {/* Cabeçalho */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

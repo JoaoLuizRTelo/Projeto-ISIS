@@ -32,7 +32,7 @@ export function Navbar() {
           {/* Logo */}
           <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
             <span className="text-2xl">🦷</span>
-            <span className="text-lg font-bold text-blue-600 hidden sm:block">
+            <span className="text-lg font-bold text-indigo-800 hidden sm:block">
               OdontoLedger
             </span>
           </Link>
@@ -99,8 +99,8 @@ export function Navbar() {
           </div>
 
           {/* Usuário + Sair */}
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:block text-sm text-gray-500">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:block text-sm text-gray-500 border-gray-300 border px-3 py-2 rounded-lg">
               {usuario.nome}
             </span>
             <button
@@ -108,7 +108,7 @@ export function Navbar() {
                 logout();
                 window.location.href = "/login";
               }}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+              className="px-3 py-2 rounded-lg border border-gray-300 text-sm font-medium hover:bg-gray-50 transition-colors bg-red-500 text-white"
             >
               Sair
             </button>

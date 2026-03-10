@@ -243,9 +243,9 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className=" bg-slate-50">
       {/* Hero header */}
-      <div className="bg-linear-to-br from-blue-600 via-blue-700 to-indigo-800 px-6 pt-8 pb-20">
+      <div className="bg-linear-to-br from-indigo-800 via-[#a2a8ce] to-[#9da5cb] px-6 pt-8 pb-20">
         <div className="max-w-6xl mx-auto">
           <p className="text-blue-200 text-sm font-medium mb-1 capitalize">
             {dataHoje()}

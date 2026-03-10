@@ -238,13 +238,13 @@ export default function GerenciarDebitosPage() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
+    <div className="bg-slate-50 p-6">
       <div className="max-w-3xl mx-auto space-y-5">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between gap-4">
