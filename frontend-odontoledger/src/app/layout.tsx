@@ -21,9 +21,9 @@ export default function RootLayout({
       <body className={`${inter.className} bg-gray-50`}>
         <QueryClientProvider client={queryClient}>
           <AuthGuard>
-            <div className="min-h-screen flex flex-col">
+            <div className="min-h-screen">
               <Navbar />
-              <main className="flex-1">{children}</main>
+              <main className="pl-16">{children}</main>
             </div>
           </AuthGuard>
         </QueryClientProvider>

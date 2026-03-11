@@ -50,13 +50,23 @@ export const odontoledgerApi = {
       api.put(`/pacientes/${id}`, data),
   },
   debitos: {
+    listarTodos: () => api.get("/debitos"),
     listarPorPaciente: (pacienteId: number) =>
       api.get(`/debitos/paciente/${pacienteId}`),
     criar: (data: Record<string, unknown>) => api.post("/debitos", data),
     atualizar: (id: number, data: Record<string, unknown>) =>
       api.put(`/debitos/${id}`, data),
-    registrarPagamento: (id: number, valorPago: number) =>
-      api.post(`/debitos/${id}/pagamento`, { valor_pago: valorPago }),
+    registrarPagamento: (
+      id: number,
+      valorPago: number,
+      isPermuta?: boolean,
+      descricaoPermuta?: string,
+    ) =>
+      api.post(`/debitos/${id}/pagamento`, {
+        valor_pago: valorPago,
+        is_permuta: isPermuta ?? false,
+        descricao_permuta: descricaoPermuta ?? "",
+      }),
   },
   agendamentos: {
     listar: (params?: {

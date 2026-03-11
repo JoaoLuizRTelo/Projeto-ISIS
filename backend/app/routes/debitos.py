@@ -8,6 +8,13 @@ from ..utils.auth import require_token
 bp = Blueprint("debitos", __name__, url_prefix="/api/debitos")
 
 
+@bp.route("", methods=["GET"])
+@require_token
+def listar_todos_debitos():
+    resultado = debitos_service.list_all_debitos(current_app.config["DATABASE_URL"])
+    return jsonify(resultado), 200
+
+
 @bp.route("/paciente/<int:paciente_id>", methods=["GET"])
 @require_token
 def listar_debitos_paciente(paciente_id: int):
@@ -46,7 +53,14 @@ def registrar_pagamento(debito_id: int):
     valor_pago = dados.get("valor_pago")
     if valor_pago is None:
         return jsonify({"erro": "Campo 'valor_pago' é obrigatório"}), 400
+    is_permuta = bool(dados.get("is_permuta", False))
+    descricao_permuta = str(dados.get("descricao_permuta", "")).strip()
     resultado = debitos_service.registrar_pagamento(
-        current_app.config["DATABASE_URL"], debito_id, float(valor_pago)
+        current_app.config["DATABASE_URL"],
+        debito_id,
+        float(valor_pago),
+        usuario_id=getattr(request, "usuario_id", None),
+        is_permuta=is_permuta,
+        descricao_permuta=descricao_permuta,
     )
     return jsonify(resultado), 200

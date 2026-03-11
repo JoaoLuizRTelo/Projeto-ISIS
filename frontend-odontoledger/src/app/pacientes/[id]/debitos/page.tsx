@@ -82,6 +82,8 @@ export default function GerenciarDebitosPage() {
   // Pagamento
   const [pagandoId, setPagandoId] = useState<number | null>(null);
   const [valorPagamento, setValorPagamento] = useState("");
+  const [isPermuta, setIsPermuta] = useState(false);
+  const [descricaoPermuta, setDescricaoPermuta] = useState("");
   const [salvandoPagamento, setSalvandoPagamento] = useState(false);
 
   const carregarDebitos = useCallback(async () => {
@@ -165,6 +167,8 @@ export default function GerenciarDebitosPage() {
   const cancelarPagamento = () => {
     setPagandoId(null);
     setValorPagamento("");
+    setIsPermuta(false);
+    setDescricaoPermuta("");
   };
 
   const salvarPagamento = async (debitoId: number, saldoAtual: number) => {
@@ -177,10 +181,19 @@ export default function GerenciarDebitosPage() {
       setErro("O valor pago não pode ser maior que o saldo devedor.");
       return;
     }
+    if (isPermuta && !descricaoPermuta.trim()) {
+      setErro("Informe a descrição da permuta.");
+      return;
+    }
     setSalvandoPagamento(true);
     setErro(null);
     try {
-      await odontoledgerApi.debitos.registrarPagamento(debitoId, valor);
+      await odontoledgerApi.debitos.registrarPagamento(
+        debitoId,
+        valor,
+        isPermuta,
+        descricaoPermuta,
+      );
       cancelarPagamento();
       mostrarSucesso(
         `Pagamento de ${formatarMoeda(valor)} registrado com sucesso.`,
@@ -605,6 +618,36 @@ export default function GerenciarDebitosPage() {
                             ✕
                           </button>
                         </div>
+                        {/* Permuta */}
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id={`permuta-${d.id}`}
+                            checked={isPermuta}
+                            onChange={(e) => {
+                              setIsPermuta(e.target.checked);
+                              if (!e.target.checked) setDescricaoPermuta("");
+                            }}
+                            className="h-4 w-4 rounded border-slate-300 accent-green-600"
+                          />
+                          <label
+                            htmlFor={`permuta-${d.id}`}
+                            className="text-xs text-slate-600 select-none cursor-pointer"
+                          >
+                            Pagamento por permuta
+                          </label>
+                        </div>
+                        {isPermuta && (
+                          <textarea
+                            placeholder="Descreva o que foi trocado na permuta..."
+                            value={descricaoPermuta}
+                            onChange={(e) =>
+                              setDescricaoPermuta(e.target.value)
+                            }
+                            rows={2}
+                            className="w-full rounded-lg border border-green-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
+                          />
+                        )}
                       </div>
                     ) : (
                       // Botões normais

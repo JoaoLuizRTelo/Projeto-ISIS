@@ -9,6 +9,22 @@ from ..errors import ValidationError
 from ..utils.serializers import serialize_record
 
 
+def list_all_debitos(dsn: str) -> Dict[str, List[dict]]:
+    with get_connection(dsn) as conn:
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(
+            """
+            SELECT d.*, p.nome as paciente_nome
+            FROM debitos d
+            LEFT JOIN pacientes p ON p.id = d.paciente_id
+            ORDER BY d.data_vencimento DESC
+            """
+        )
+        debitos = cur.fetchall()
+
+    return serialize_record({"debitos": debitos})
+
+
 def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict]]:
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -97,17 +113,27 @@ def update_debito(dsn: str, debito_id: int, dados: Dict[str, Any]) -> Dict[str, 
     }
 
 
-def registrar_pagamento(dsn: str, debito_id: int, valor_pago: float) -> Dict[str, Any]:
+def registrar_pagamento(
+    dsn: str,
+    debito_id: int,
+    valor_pago: float,
+    usuario_id: int | None = None,
+    is_permuta: bool = False,
+    descricao_permuta: str = "",
+) -> Dict[str, Any]:
     from ..errors import NotFoundError
 
     if valor_pago <= 0:
         raise ValidationError("O valor pago deve ser maior que zero")
 
+    if is_permuta and not descricao_permuta:
+        raise ValidationError("Informe a descrição da permuta")
+
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
         cur.execute(
-            "SELECT id, saldo_devedor, status FROM debitos WHERE id = %s",
+            "SELECT id, paciente_id, saldo_devedor, status FROM debitos WHERE id = %s",
             (debito_id,),
         )
         debito = cur.fetchone()
@@ -130,6 +156,25 @@ def registrar_pagamento(dsn: str, debito_id: int, valor_pago: float) -> Dict[str
             (novo_saldo, novo_status, debito_id),
         )
         atualizado = cur.fetchone()
+
+        tipo = "permuta" if is_permuta else "dinheiro"
+        cur.execute(
+            """
+            INSERT INTO pagamentos
+                (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
+                 data_pagamento, recebido_por, is_permuta, descricao_permuta)
+            VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s)
+            """,
+            (
+                debito_id,
+                debito["paciente_id"],
+                valor_pago,
+                tipo,
+                usuario_id,
+                is_permuta,
+                descricao_permuta if is_permuta else None,
+            ),
+        )
 
     return {
         "mensagem": "Pagamento registrado com sucesso",
