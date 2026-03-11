@@ -7,6 +7,14 @@ import { odontoledgerApi } from "@/lib/api";
 
 const DEBITOS_REFRESH_INTERVAL = 10 * 60 * 1000;
 
+const BAR_CHART_HEIGHT = 152;
+const BAR_DATA = [
+  { label: "Semana 1", prev: 0.6, rec: 0.45 },
+  { label: "Semana 2", prev: 0.8, rec: 0.7 },
+  { label: "Semana 3", prev: 0.95, rec: 0.85 },
+  { label: "Semana 4", prev: 0.5, rec: 0.2 },
+];
+
 interface DashboardData {
   total_devido: number;
   agendamentos_hoje: number;
@@ -36,11 +44,10 @@ function dataHoje() {
   });
 }
 
-// Ícones SVG inline
-function IconCalendar() {
+function IconCalendar({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg
-      className="w-6 h-6"
+      className={className}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -55,10 +62,10 @@ function IconCalendar() {
   );
 }
 
-function IconUsers() {
+function IconUsers({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg
-      className="w-6 h-6"
+      className={className}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -73,10 +80,10 @@ function IconUsers() {
   );
 }
 
-function IconTrendingUp() {
+function IconTrendingUp({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg
-      className="w-6 h-6"
+      className={className}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -91,10 +98,10 @@ function IconTrendingUp() {
   );
 }
 
-function IconAlertCircle() {
+function IconAlertCircle({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg
-      className="w-6 h-6"
+      className={className}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -127,15 +134,105 @@ function IconRefresh({ spinning }: { spinning: boolean }) {
   );
 }
 
+function IconBell({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+      />
+    </svg>
+  );
+}
+
+function IconSearch({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+      />
+    </svg>
+  );
+}
+
+function IconWarning({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+      />
+    </svg>
+  );
+}
+
+function IconClock({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  );
+}
+
+function ChevronRight() {
+  return (
+    <svg
+      className="ml-auto w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M9 5l7 7-7 7"
+      />
+    </svg>
+  );
+}
+
 function SkeletonCard() {
   return (
-    <div className="rounded-2xl bg-white border border-slate-100 p-5 shadow-sm animate-pulse">
-      <div className="flex items-center justify-between mb-4">
-        <div className="h-3 w-28 bg-slate-200 rounded" />
-        <div className="h-10 w-10 bg-slate-100 rounded-xl" />
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm animate-pulse">
+      <div className="flex justify-between items-start mb-4">
+        <div className="h-10 w-10 bg-slate-200 rounded-lg" />
+        <div className="h-6 w-16 bg-slate-100 rounded-full" />
       </div>
-      <div className="h-8 w-24 bg-slate-200 rounded mb-2" />
-      <div className="h-2 w-16 bg-slate-100 rounded" />
+      <div className="h-3 w-28 bg-slate-200 rounded mb-3" />
+      <div className="h-8 w-24 bg-slate-300 rounded" />
     </div>
   );
 }
@@ -202,68 +299,44 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [token, fetchTotalDevido]);
 
-  const cards = [
-    {
-      label: "Agendamentos hoje",
-      value: data.agendamentos_hoje.toString(),
-      icon: <IconCalendar />,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-500",
-      accent: "from-blue-500 to-blue-400",
-      href: "/agendamentos",
-    },
-    {
-      label: "Pacientes ativos",
-      value: data.pacientes_ativos.toString(),
-      icon: <IconUsers />,
-      iconBg: "bg-violet-50",
-      iconColor: "text-violet-500",
-      accent: "from-violet-500 to-violet-400",
-      href: "/pacientes",
-    },
-    {
-      label: "Receita do dia",
-      value: formatCurrency(data.receita_dia),
-      icon: <IconTrendingUp />,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-500",
-      accent: "from-emerald-500 to-emerald-400",
-      href: null,
-    },
-    {
-      label: "Total em débitos",
-      value: loadingDebitos ? null : formatCurrency(data.total_devido),
-      icon: <IconAlertCircle />,
-      iconBg: "bg-red-50",
-      iconColor: "text-red-500",
-      accent: "from-red-500 to-rose-400",
-      href: null,
-      isDebito: true,
-    },
-  ];
-
   return (
-    <div className=" bg-slate-50">
-      {/* Hero header */}
-      <div className="bg-linear-to-br from-indigo-800 via-[#a2a8ce] to-[#9da5cb] px-6 pt-8 pb-20">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-blue-200 text-sm font-medium mb-1 capitalize">
-            {dataHoje()}
-          </p>
-          <h1 className="text-3xl font-bold text-white tracking-tight">
-            {usuario ? saudacao(usuario.nome) : "Dashboard"} 👋
-          </h1>
-          <p className="text-blue-200 text-sm mt-1">
-            Aqui está o resumo de hoje da sua clínica.
-          </p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#f5f7f8]">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* ── Page header ── */}
+        <header className="mb-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+          <div>
+            <h2 className="text-3xl font-black tracking-tight text-slate-900">
+              Dashboard Principal
+            </h2>
+            <p className="text-slate-500 mt-1 capitalize">
+              {usuario ? saudacao(usuario.nome) : "Bem-vindo"} — {dataHoje()}
+            </p>
+          </div>
+          <Link
+            href="/agendamentos"
+            className="inline-flex items-center gap-2 bg-[#007ab8] text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:bg-[#006a9e] transition-colors whitespace-nowrap self-start sm:self-auto"
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Novo Agendamento
+          </Link>
+        </header>
 
-      {/* Cards sobrepostos ao header */}
-      <div className="max-w-6xl mx-auto px-6 -mt-12">
+        {/* ── Error banner ── */}
         {error && (
-          <div className="mb-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
-            <IconAlertCircle />
+          <div className="mb-6 flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+            <IconAlertCircle className="w-5 h-5 shrink-0" />
             {error}
             <button
               onClick={fetchDashboardData}
@@ -274,166 +347,288 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
-            : cards.map((card) => (
-                <div
-                  key={card.label}
-                  className="relative rounded-2xl bg-white border border-slate-100 shadow-sm overflow-hidden group"
-                >
-                  {/* Barra de cor no topo */}
-                  <div className={`h-1 w-full bg-linear-to-r ${card.accent}`} />
-
-                  <div className="p-5">
-                    <div className="flex items-start justify-between mb-4">
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
-                        {card.label}
-                      </p>
-                      <div
-                        className={`${card.iconBg} ${card.iconColor} p-2 rounded-xl`}
-                      >
-                        {card.icon}
-                      </div>
+        {/* ── Main 12-column grid ── */}
+        <div className="grid grid-cols-12 gap-6">
+          {/* ── Left column (8 cols): stat cards + chart ── */}
+          <section className="col-span-12 lg:col-span-8 space-y-6">
+            {/* Stat cards — 3 across */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <SkeletonCard key={i} />
+                ))
+              ) : (
+                <>
+                  {/* Agendamentos hoje */}
+                  <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="flex justify-between items-start mb-4">
+                      <span className="text-[#007ab8] bg-[#007ab8]/10 p-2 rounded-lg">
+                        <IconCalendar />
+                      </span>
+                      <span className="text-emerald-600 text-xs font-bold bg-emerald-500/10 px-2 py-1 rounded-full">
+                        Hoje
+                      </span>
                     </div>
-
-                    <p className="text-2xl font-bold text-slate-800 tabular-nums">
-                      {card.value ?? (
-                        <span className="text-base text-slate-400 font-normal">
-                          Atualizando...
-                        </span>
-                      )}
+                    <p className="text-slate-500 text-sm font-medium">
+                      Agendamentos Hoje
                     </p>
+                    <p className="text-3xl font-bold mt-1">
+                      {data.agendamentos_hoje}
+                    </p>
+                    <Link
+                      href="/agendamentos"
+                      className="mt-2 inline-block text-xs text-[#007ab8] hover:underline font-medium"
+                    >
+                      Ver agenda →
+                    </Link>
+                  </div>
 
-                    {/* Rodapé do card */}
-                    <div className="mt-3 flex items-center justify-between">
-                      {card.href ? (
-                        <Link
-                          href={card.href}
-                          className="text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors"
-                        >
-                          Ver detalhes →
-                        </Link>
-                      ) : card.isDebito && ultimaAtualizacao ? (
-                        <span className="text-xs text-slate-400">
-                          Atualizado às{" "}
-                          {ultimaAtualizacao.toLocaleTimeString("pt-BR", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-
-                      {card.isDebito && (
-                        <button
-                          onClick={fetchTotalDevido}
-                          disabled={loadingDebitos}
-                          title="Atualizar agora"
-                          className="text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
-                        >
-                          <IconRefresh spinning={loadingDebitos} />
-                        </button>
-                      )}
+                  {/* Pacientes ativos */}
+                  <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="flex justify-between items-start mb-4">
+                      <span className="text-[#007ab8] bg-[#007ab8]/10 p-2 rounded-lg">
+                        <IconUsers />
+                      </span>
+                      <span className="text-emerald-600 text-xs font-bold bg-emerald-500/10 px-2 py-1 rounded-full">
+                        Ativos
+                      </span>
                     </div>
+                    <p className="text-slate-500 text-sm font-medium">
+                      Pacientes Ativos
+                    </p>
+                    <p className="text-3xl font-bold mt-1">
+                      {data.pacientes_ativos}
+                    </p>
+                    <Link
+                      href="/pacientes"
+                      className="mt-2 inline-block text-xs text-[#007ab8] hover:underline font-medium"
+                    >
+                      Ver pacientes →
+                    </Link>
+                  </div>
+
+                  {/* Total em débito */}
+                  <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="flex justify-between items-start mb-4">
+                      <span className="text-rose-500 bg-rose-500/10 p-2 rounded-lg">
+                        <IconAlertCircle />
+                      </span>
+                      <span className="text-rose-500 text-xs font-bold bg-rose-500/10 px-2 py-1 rounded-full">
+                        Pendente
+                      </span>
+                    </div>
+                    <p className="text-slate-500 text-sm font-medium">
+                      Total em Débito
+                    </p>
+                    <div className="flex items-baseline justify-between mt-1">
+                      <p className="text-2xl font-bold text-rose-600">
+                        {loadingDebitos ? (
+                          <span className="text-base text-slate-400 font-normal animate-pulse">
+                            Atualizando...
+                          </span>
+                        ) : (
+                          formatCurrency(data.total_devido)
+                        )}
+                      </p>
+                      <button
+                        onClick={fetchTotalDevido}
+                        disabled={loadingDebitos}
+                        title="Atualizar agora"
+                        className="text-slate-400 hover:text-rose-500 disabled:opacity-40 transition-colors ml-2"
+                      >
+                        <IconRefresh spinning={loadingDebitos} />
+                      </button>
+                    </div>
+                    {ultimaAtualizacao && (
+                      <p className="mt-1 text-xs text-slate-400">
+                        Atualizado às{" "}
+                        {ultimaAtualizacao.toLocaleTimeString("pt-BR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Financial chart */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-6">
+                <div>
+                  <h3 className="font-bold text-lg text-slate-900">
+                    Previsão Mensal vs. Recebido
+                  </h3>
+                  {!loading && (
+                    <p className="text-sm text-slate-500 mt-0.5">
+                      Receita do dia:{" "}
+                      <span className="font-semibold text-emerald-600">
+                        {formatCurrency(data.receita_dia)}
+                      </span>
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-4 text-xs font-medium shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#007ab8]/30" />
+                    <span className="text-slate-500">Previsão</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#007ab8]" />
+                    <span className="text-slate-500">Recebido</span>
                   </div>
                 </div>
-              ))}
-        </div>
-
-        {/* Atalhos rápidos */}
-        <div className="mt-8 mb-8">
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
-            Ações rápidas
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Link
-              href="/agendamentos"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-blue-300 hover:shadow-md transition-all group"
-            >
-              <span className="bg-blue-50 text-blue-500 p-2 rounded-lg group-hover:bg-blue-100 transition-colors">
-                <IconCalendar />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Novo Agendamento
-                </p>
-                <p className="text-xs text-slate-400">Agendar consulta</p>
               </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-blue-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
 
-            <Link
-              href="/pacientes/cadastro"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-violet-300 hover:shadow-md transition-all group"
-            >
-              <span className="bg-violet-50 text-violet-500 p-2 rounded-lg group-hover:bg-violet-100 transition-colors">
-                <IconUsers />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Cadastrar Paciente
-                </p>
-                <p className="text-xs text-slate-400">
-                  Adicionar novo paciente
-                </p>
-              </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-violet-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              {/* Bar chart — static decorative data */}
+              <div
+                className="flex items-end justify-between gap-4 px-2"
+                style={{ height: `${BAR_CHART_HEIGHT + 24}px` }}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
+                {BAR_DATA.map(({ label, prev, rec }) => (
+                  <div
+                    key={label}
+                    className="flex-1 flex flex-col items-center gap-2"
+                  >
+                    <div
+                      className="w-full flex items-end gap-1"
+                      style={{ height: `${BAR_CHART_HEIGHT}px` }}
+                    >
+                      <div
+                        className="w-1/2 rounded-t"
+                        style={{
+                          height: `${prev * BAR_CHART_HEIGHT}px`,
+                          background: "rgba(0,122,184,0.25)",
+                        }}
+                      />
+                      <div
+                        className="w-1/2 rounded-t"
+                        style={{
+                          height: `${rec * BAR_CHART_HEIGHT}px`,
+                          background: "#007ab8",
+                        }}
+                      />
+                    </div>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      {label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
 
-            <Link
-              href="/pacientes"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-emerald-300 hover:shadow-md transition-all group"
-            >
-              <span className="bg-emerald-50 text-emerald-500 p-2 rounded-lg group-hover:bg-emerald-100 transition-colors">
-                <IconTrendingUp />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Ver Pacientes
-                </p>
-                <p className="text-xs text-slate-400">Lista completa</p>
+          {/* ── Right column (4 cols): shortcuts + notifications ── */}
+          <section className="col-span-12 lg:col-span-4 space-y-6">
+            {/* Quick shortcuts */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+              <h3 className="font-bold mb-4 text-xs uppercase tracking-wider text-slate-400">
+                Atalhos Rápidos
+              </h3>
+              <div className="space-y-3">
+                <Link
+                  href="/agendamentos"
+                  className="flex items-center gap-3 w-full p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group"
+                >
+                  <span className="text-[#007ab8]">
+                    <IconCalendar className="w-5 h-5" />
+                  </span>
+                  <span className="text-sm font-medium text-slate-700">
+                    Novo Agendamento
+                  </span>
+                  <ChevronRight />
+                </Link>
+                <Link
+                  href="/pacientes/cadastro"
+                  className="flex items-center gap-3 w-full p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group"
+                >
+                  <span className="text-rose-500">
+                    <IconUsers className="w-5 h-5" />
+                  </span>
+                  <span className="text-sm font-medium text-slate-700">
+                    Cadastrar Paciente
+                  </span>
+                  <ChevronRight />
+                </Link>
+                <Link
+                  href="/pacientes"
+                  className="flex items-center gap-3 w-full p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors group"
+                >
+                  <span className="text-amber-500">
+                    <IconSearch className="w-5 h-5" />
+                  </span>
+                  <span className="text-sm font-medium text-slate-700">
+                    Buscar Paciente
+                  </span>
+                  <ChevronRight />
+                </Link>
               </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-emerald-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            </div>
+
+            {/* Alerts & notifications */}
+            <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400">
+                  Alertas e Avisos
+                </h3>
+                <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                  3
+                </span>
+              </div>
+              <div className="space-y-4">
+                <div className="flex gap-3 items-start pb-4 border-b border-slate-100">
+                  <span className="text-rose-500 mt-0.5 shrink-0">
+                    <IconWarning />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Cobrança Vencida
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Total em débito:{" "}
+                      <span className="font-medium text-rose-600">
+                        {formatCurrency(data.total_devido)}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-3 items-start pb-4 border-b border-slate-100">
+                  <span className="text-[#007ab8] mt-0.5 shrink-0">
+                    <IconBell />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Lembrete de Consulta
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Confirmar consultas de amanhã (08h – 12h)
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-3 items-start">
+                  <span className="text-amber-500 mt-0.5 shrink-0">
+                    <IconClock />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Agendamentos Pendentes
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {data.agendamentos_hoje} consulta
+                      {data.agendamentos_hoje !== 1 ? "s" : ""} para hoje
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <Link
+                href="/agendamentos"
+                className="w-full mt-4 block text-center text-xs text-[#007ab8] font-bold hover:underline"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
-          </div>
+                Ver todos os agendamentos
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     </div>

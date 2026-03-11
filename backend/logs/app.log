@@ -1810,3 +1810,162 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe3 in position 108: invali
 2026-03-06 21:40:29 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.3ms)
 2026-03-06 21:40:31 [INFO] app.request - GET /api/pacientes -> 200 (939.2ms)
 2026-03-06 21:40:32 [INFO] app.request - GET /api/pacientes -> 200 (1321.5ms)
+2026-03-10 15:50:17 [WARNING] werkzeug -  * Debugger is active!
+2026-03-10 15:50:39 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
+2026-03-10 15:50:39 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
+2026-03-10 15:50:39 [WARNING] app.errors - APIError: Token inválido ou expirado
+2026-03-10 15:50:39 [INFO] app.request - GET /api/dashboard/hoje -> 401 (2.8ms)
+2026-03-10 15:50:39 [WARNING] app.errors - APIError: Token inválido ou expirado
+2026-03-10 15:50:39 [INFO] app.request - GET /api/dashboard/hoje -> 401 (1.0ms)
+2026-03-10 16:30:10 [INFO] app.request - OPTIONS /api/auth/login -> 200 (0.2ms)
+2026-03-10 16:30:16 [INFO] app.request - POST /api/auth/login -> 200 (5864.2ms)
+2026-03-10 16:30:16 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-10 16:30:17 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-10 16:30:17 [INFO] app.request - GET /api/dashboard/hoje -> 200 (423.3ms)
+2026-03-10 16:30:18 [INFO] app.request - GET /api/dashboard/hoje -> 200 (399.1ms)
+2026-03-10 16:30:34 [INFO] app.request - OPTIONS /api/auth/login -> 200 (0.2ms)
+2026-03-10 16:30:35 [INFO] app.request - POST /api/auth/login -> 200 (1095.8ms)
+2026-03-10 16:30:35 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-10 16:30:35 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.9ms)
+2026-03-10 16:30:36 [INFO] app.request - GET /api/dashboard/hoje -> 200 (876.3ms)
+2026-03-10 16:30:38 [INFO] app.request - GET /api/dashboard/hoje -> 200 (929.7ms)
+2026-03-10 16:30:53 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:30:53 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.5ms)
+2026-03-10 16:30:54 [INFO] app.request - GET /api/pacientes -> 200 (1084.2ms)
+2026-03-10 16:30:55 [INFO] app.request - GET /api/pacientes -> 200 (1019.3ms)
+2026-03-10 16:31:05 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.4ms)
+2026-03-10 16:31:05 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.3ms)
+2026-03-10 16:31:06 [INFO] app.request - GET /api/pacientes/1 -> 200 (1265.1ms)
+2026-03-10 16:31:07 [INFO] app.request - GET /api/pacientes/1 -> 200 (1018.3ms)
+2026-03-10 16:31:23 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.4ms)
+2026-03-10 16:31:24 [INFO] app.request - PUT /api/pacientes/1 -> 200 (770.0ms)
+2026-03-10 16:31:29 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.3ms)
+2026-03-10 16:31:30 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.2ms)
+2026-03-10 16:31:30 [INFO] app.request - GET /api/pacientes/1 -> 200 (512.6ms)
+2026-03-10 16:31:31 [INFO] app.request - GET /api/pacientes/1 -> 200 (577.1ms)
+2026-03-10 16:32:22 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.1ms)
+2026-03-10 16:32:22 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.1ms)
+2026-03-10 16:32:23 [INFO] app.request - GET /api/pacientes/1 -> 200 (1236.9ms)
+2026-03-10 16:32:24 [INFO] app.request - GET /api/pacientes/1 -> 200 (1145.1ms)
+2026-03-10 16:32:34 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.3ms)
+2026-03-10 16:32:34 [INFO] app.request - OPTIONS /api/pacientes/1 -> 200 (0.3ms)
+2026-03-10 16:32:36 [INFO] app.request - GET /api/pacientes/1 -> 200 (1286.1ms)
+2026-03-10 16:32:37 [INFO] app.request - GET /api/pacientes/1 -> 200 (1124.5ms)
+2026-03-10 16:32:37 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-10 16:32:37 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (1.1ms)
+2026-03-10 16:32:39 [INFO] app.request - GET /api/dashboard/hoje -> 200 (939.5ms)
+2026-03-10 16:32:39 [INFO] app.request - GET /api/dashboard/hoje -> 200 (720.2ms)
+2026-03-10 16:33:59 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.1ms)
+2026-03-10 16:34:00 [INFO] app.request - POST /api/pacientes -> 201 (884.1ms)
+2026-03-10 16:34:02 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:34:02 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.3ms)
+2026-03-10 16:34:03 [INFO] app.request - GET /api/pacientes -> 200 (882.8ms)
+2026-03-10 16:34:04 [INFO] app.request - GET /api/pacientes -> 200 (818.2ms)
+2026-03-10 16:34:24 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:34:24 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.4ms)
+2026-03-10 16:34:25 [INFO] app.request - GET /api/pacientes -> 200 (1009.4ms)
+2026-03-10 16:34:26 [INFO] app.request - GET /api/pacientes -> 200 (915.4ms)
+2026-03-10 16:34:38 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.4ms)
+2026-03-10 16:34:38 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.3ms)
+2026-03-10 16:34:39 [INFO] app.request - GET /api/agendamentos -> 200 (883.9ms)
+2026-03-10 16:34:40 [INFO] app.request - GET /api/agendamentos -> 200 (918.8ms)
+2026-03-10 16:34:44 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.3ms)
+2026-03-10 16:34:45 [INFO] app.request - GET /api/agendamentos -> 200 (909.5ms)
+2026-03-10 16:34:55 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:34:56 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 19, in listar_agendamentos
+    resultado = agendamentos_service.list_agendamentos(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\services\agendamentos_service.py", line 52, in list_agendamentos
+    cur.execute(sql, params)
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\psycopg2\extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.InvalidTextRepresentation: invalid input value for enum status_agendamento: "agendado"
+LINE 7:          AND a.status = 'agendado' ORDER BY a.data_agendamen...
+                                ^
+
+2026-03-10 16:34:56 [INFO] app.request - GET /api/agendamentos -> 500 (1115.3ms)
+2026-03-10 16:35:02 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:35:03 [INFO] app.request - GET /api/agendamentos -> 200 (588.0ms)
+2026-03-10 16:35:07 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:35:08 [INFO] app.request - GET /api/agendamentos -> 200 (880.5ms)
+2026-03-10 16:35:09 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:35:11 [INFO] app.request - GET /api/agendamentos -> 200 (931.8ms)
+2026-03-10 16:35:14 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:35:15 [ERROR] app.errors - Unhandled exception
+Traceback (most recent call last):
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\utils\auth.py", line 41, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\routes\agendamentos.py", line 19, in listar_agendamentos
+    resultado = agendamentos_service.list_agendamentos(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\app\services\agendamentos_service.py", line 52, in list_agendamentos
+    cur.execute(sql, params)
+  File "C:\Users\joaol\Downloads\Estudos\Facul_25.1\Projeto-ISIS\backend\venv\Lib\site-packages\psycopg2\extras.py", line 236, in execute
+    return super().execute(query, vars)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psycopg2.errors.InvalidTextRepresentation: invalid input value for enum status_agendamento: "agendado"
+LINE 7:          AND a.status = 'agendado' ORDER BY a.data_agendamen...
+                                ^
+
+2026-03-10 16:35:15 [INFO] app.request - GET /api/agendamentos -> 500 (1052.6ms)
+2026-03-10 16:35:18 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:35:19 [INFO] app.request - GET /api/agendamentos -> 200 (1060.2ms)
+2026-03-10 16:35:39 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:35:40 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.1ms)
+2026-03-10 16:35:41 [INFO] app.request - GET /api/pacientes -> 200 (1063.0ms)
+2026-03-10 16:35:41 [INFO] app.request - GET /api/pacientes -> 200 (1021.0ms)
+2026-03-10 16:35:42 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:35:43 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.4ms)
+2026-03-10 16:35:43 [INFO] app.request - GET /api/pacientes -> 200 (1043.1ms)
+2026-03-10 16:35:44 [INFO] app.request - GET /api/pacientes -> 200 (1088.9ms)
+2026-03-10 16:36:35 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:36:37 [INFO] app.request - POST /api/pacientes -> 201 (973.3ms)
+2026-03-10 16:36:51 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.3ms)
+2026-03-10 16:36:53 [INFO] app.request - POST /api/agendamentos -> 201 (999.5ms)
+2026-03-10 16:36:54 [INFO] app.request - GET /api/agendamentos -> 200 (1015.1ms)
+2026-03-10 16:37:12 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.1ms)
+2026-03-10 16:37:13 [INFO] app.request - GET /api/pacientes -> 200 (1057.1ms)
+2026-03-10 16:37:18 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.3ms)
+2026-03-10 16:37:19 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-10 16:37:19 [INFO] app.request - GET /api/pacientes -> 200 (966.8ms)
+2026-03-10 16:37:20 [INFO] app.request - GET /api/pacientes -> 200 (1030.0ms)
+2026-03-10 16:37:33 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.2ms)
+2026-03-10 16:37:34 [WARNING] app.errors - APIError: Horário já agendado para este dentista
+2026-03-10 16:37:34 [INFO] app.request - POST /api/agendamentos -> 409 (896.5ms)
+2026-03-10 16:37:48 [INFO] app.request - OPTIONS /api/agendamentos -> 200 (0.3ms)
+2026-03-10 16:37:49 [INFO] app.request - POST /api/agendamentos -> 201 (953.7ms)
+2026-03-10 16:37:50 [INFO] app.request - GET /api/agendamentos -> 200 (1004.7ms)
+2026-03-11 15:38:08 [WARNING] werkzeug -  * Debugger is active!
+2026-03-11 15:38:58 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
+2026-03-11 15:38:58 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.1ms)
+2026-03-11 15:39:01 [INFO] app.request - GET /api/dashboard/hoje -> 200 (2125.6ms)
+2026-03-11 15:39:02 [INFO] app.request - GET /api/dashboard/hoje -> 200 (809.8ms)
+2026-03-11 15:39:43 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-11 15:39:45 [INFO] app.request - GET /api/dashboard/hoje -> 200 (950.4ms)
+2026-03-11 15:39:46 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.2ms)
+2026-03-11 15:39:46 [INFO] app.request - OPTIONS /api/pacientes -> 200 (0.1ms)
+2026-03-11 15:39:47 [INFO] app.request - GET /api/pacientes -> 200 (937.8ms)
+2026-03-11 15:39:48 [INFO] app.request - GET /api/pacientes -> 200 (1052.5ms)
+2026-03-11 15:39:53 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.3ms)
+2026-03-11 15:39:53 [INFO] app.request - OPTIONS /api/dashboard/hoje -> 200 (0.2ms)
+2026-03-11 15:39:54 [INFO] app.request - GET /api/dashboard/hoje -> 200 (945.4ms)
+2026-03-11 15:39:55 [INFO] app.request - GET /api/dashboard/hoje -> 200 (517.5ms)
