@@ -8,6 +8,16 @@ from ..utils.auth import require_token
 bp = Blueprint("pagamentos", __name__, url_prefix="/api/pagamentos")
 
 
+@bp.route("/formas", methods=["GET"])
+@require_token
+def listar_formas_pagamento():
+    """Lista todas as formas de pagamento disponíveis."""
+    formas = pagamentos_service.listar_formas_pagamento(
+        current_app.config["DATABASE_URL"]
+    )
+    return jsonify(formas), 200
+
+
 @bp.route("", methods=["POST"])
 @require_token
 def registrar_pagamento():
