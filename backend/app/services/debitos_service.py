@@ -120,6 +120,7 @@ def registrar_pagamento(
     usuario_id: int | None = None,
     is_permuta: bool = False,
     descricao_permuta: str = "",
+    forma_pagamento_id: int | None = None,
 ) -> Dict[str, Any]:
     from ..errors import NotFoundError
 
@@ -128,6 +129,9 @@ def registrar_pagamento(
 
     if is_permuta and not descricao_permuta:
         raise ValidationError("Informe a descrição da permuta")
+
+    if forma_pagamento_id is None:
+        raise ValidationError("Selecione uma forma de pagamento")
 
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
@@ -157,24 +161,65 @@ def registrar_pagamento(
         )
         atualizado = cur.fetchone()
 
-        tipo = "permuta" if is_permuta else "dinheiro"
+        cur.execute(
+            "SELECT id, nome FROM FormasPagamentos WHERE id = %s",
+            (forma_pagamento_id,),
+        )
+        forma_pagamento = cur.fetchone()
+        if not forma_pagamento:
+            raise ValidationError("Forma de pagamento inválida")
+
+        tipo = "permuta" if is_permuta else str(forma_pagamento["nome"]).lower()
         cur.execute(
             """
-            INSERT INTO pagamentos
-                (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
-                 data_pagamento, recebido_por, is_permuta, descricao_permuta)
-            VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s)
-            """,
-            (
-                debito_id,
-                debito["paciente_id"],
-                valor_pago,
-                tipo,
-                usuario_id,
-                is_permuta,
-                descricao_permuta if is_permuta else None,
-            ),
+            SELECT EXISTS (
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_name = 'pagamentos'
+                  AND column_name = 'forma_pagamento_id'
+            ) AS has_forma_pagamento_id
+            """
         )
+        has_forma_pagamento_id = bool(cur.fetchone()["has_forma_pagamento_id"])
+
+        if has_forma_pagamento_id:
+            cur.execute(
+                """
+                INSERT INTO pagamentos
+                    (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
+                     data_pagamento, recebido_por, is_permuta, descricao_permuta,
+                     forma_pagamento_id)
+                VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s)
+                """,
+                (
+                    debito_id,
+                    debito["paciente_id"],
+                    valor_pago,
+                    tipo,
+                    usuario_id,
+                    is_permuta,
+                    descricao_permuta if is_permuta else None,
+                    forma_pagamento_id,
+                ),
+            )
+        else:
+            cur.execute(
+                """
+                INSERT INTO pagamentos
+                    (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
+                     data_pagamento, recebido_por, is_permuta, descricao_permuta)
+                VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s)
+                """,
+                (
+                    debito_id,
+                    debito["paciente_id"],
+                    valor_pago,
+                    tipo,
+                    usuario_id,
+                    is_permuta,
+                    descricao_permuta if is_permuta else None,
+                ),
+            )
 
     return {
         "mensagem": "Pagamento registrado com sucesso",

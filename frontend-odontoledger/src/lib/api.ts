@@ -61,12 +61,17 @@ export const odontoledgerApi = {
       valorPago: number,
       isPermuta?: boolean,
       descricaoPermuta?: string,
+      formaPagamentoId?: number,
     ) =>
       api.post(`/debitos/${id}/pagamento`, {
         valor_pago: valorPago,
         is_permuta: isPermuta ?? false,
         descricao_permuta: descricaoPermuta ?? "",
+        forma_pagamento_id: formaPagamentoId,
       }),
+  },
+  pagamentos: {
+    listarFormas: () => api.get("/pagamentos/formas"),
   },
   agendamentos: {
     listar: (params?: {

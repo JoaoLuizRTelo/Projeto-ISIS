@@ -29,6 +29,11 @@ interface EdicaoDebito {
   status: string;
 }
 
+interface FormaPagamento {
+  id: number;
+  nome: string;
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const formatarData = (data: string) => {
@@ -82,19 +87,22 @@ export default function GerenciarDebitosPage() {
   // Pagamento
   const [pagandoId, setPagandoId] = useState<number | null>(null);
   const [valorPagamento, setValorPagamento] = useState("");
-  const [isPermuta, setIsPermuta] = useState(false);
   const [descricaoPermuta, setDescricaoPermuta] = useState("");
   const [salvandoPagamento, setSalvandoPagamento] = useState(false);
+  const [formasPagamento, setFormasPagamento] = useState<FormaPagamento[]>([]);
+  const [formaPagamentoId, setFormaPagamentoId] = useState("");
 
   const carregarDebitos = useCallback(async () => {
     setLoading(true);
     try {
-      const [resPac, resDebitos] = await Promise.all([
+      const [resPac, resDebitos, resFormas] = await Promise.all([
         odontoledgerApi.pacientes.buscar(Number(id)),
         odontoledgerApi.debitos.listarPorPaciente(Number(id)),
+        odontoledgerApi.pagamentos.listarFormas(),
       ]);
       setNomePaciente(resPac.data.paciente?.nome ?? "");
       setDebitos(resDebitos.data.debitos ?? []);
+      setFormasPagamento(resFormas.data ?? []);
     } catch {
       setErro("Erro ao carregar dados.");
     } finally {
@@ -162,16 +170,18 @@ export default function GerenciarDebitosPage() {
     cancelarEdicao();
     setPagandoId(d.id);
     setValorPagamento("");
+    setFormaPagamentoId("");
   };
 
   const cancelarPagamento = () => {
     setPagandoId(null);
     setValorPagamento("");
-    setIsPermuta(false);
     setDescricaoPermuta("");
+    setFormaPagamentoId("");
   };
 
   const salvarPagamento = async (debitoId: number, saldoAtual: number) => {
+    const pagamentoEhPermuta = formaPagamentoId === "7";
     const valor = parseFloat(valorPagamento);
     if (!valor || valor <= 0) {
       setErro("Informe um valor válido.");
@@ -181,7 +191,11 @@ export default function GerenciarDebitosPage() {
       setErro("O valor pago não pode ser maior que o saldo devedor.");
       return;
     }
-    if (isPermuta && !descricaoPermuta.trim()) {
+    if (!formaPagamentoId) {
+      setErro("Selecione a forma de pagamento.");
+      return;
+    }
+    if (pagamentoEhPermuta && !descricaoPermuta.trim()) {
       setErro("Informe a descrição da permuta.");
       return;
     }
@@ -191,8 +205,9 @@ export default function GerenciarDebitosPage() {
       await odontoledgerApi.debitos.registrarPagamento(
         debitoId,
         valor,
-        isPermuta,
-        descricaoPermuta,
+        pagamentoEhPermuta,
+        pagamentoEhPermuta ? descricaoPermuta : "",
+        Number(formaPagamentoId),
       );
       cancelarPagamento();
       mostrarSucesso(
@@ -208,10 +223,25 @@ export default function GerenciarDebitosPage() {
 
   const quitarTotal = async (debitoId: number, saldo: number) => {
     if (!confirm("Confirmar quitação total do débito?")) return;
+    const pagamentoEhPermuta = formaPagamentoId === "7";
+    if (!formaPagamentoId) {
+      setErro("Selecione a forma de pagamento.");
+      return;
+    }
+    if (pagamentoEhPermuta && !descricaoPermuta.trim()) {
+      setErro("Informe a descrição da permuta.");
+      return;
+    }
     setSalvandoPagamento(true);
     setErro(null);
     try {
-      await odontoledgerApi.debitos.registrarPagamento(debitoId, saldo);
+      await odontoledgerApi.debitos.registrarPagamento(
+        debitoId,
+        saldo,
+        pagamentoEhPermuta,
+        pagamentoEhPermuta ? descricaoPermuta : "",
+        Number(formaPagamentoId),
+      );
       mostrarSucesso("Débito quitado com sucesso.");
       await carregarDebitos();
     } catch (err: any) {
@@ -577,7 +607,7 @@ export default function GerenciarDebitosPage() {
                           </span>
                         </p>
                         <div className="flex gap-2 items-center flex-wrap">
-                          <div className="relative flex-1 min-w-[120px]">
+                          <div className="relative flex-1 min-w-30">
                             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
                               R$
                             </span>
@@ -618,26 +648,39 @@ export default function GerenciarDebitosPage() {
                             ✕
                           </button>
                         </div>
-                        {/* Permuta */}
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            id={`permuta-${d.id}`}
-                            checked={isPermuta}
-                            onChange={(e) => {
-                              setIsPermuta(e.target.checked);
-                              if (!e.target.checked) setDescricaoPermuta("");
-                            }}
-                            className="h-4 w-4 rounded border-slate-300 accent-green-600"
-                          />
-                          <label
-                            htmlFor={`permuta-${d.id}`}
-                            className="text-xs text-slate-600 select-none cursor-pointer"
-                          >
-                            Pagamento por permuta
+                        <div className="w-full max-w-sm">
+                          <label className="block text-xs font-medium text-slate-500 mb-1">
+                            Forma de pagamento{" "}
+                            <span className="text-red-500">*</span>
                           </label>
+                          <select
+                            value={formaPagamentoId}
+                            onChange={(e) => {
+                              const valor = e.target.value;
+                              setFormaPagamentoId(valor);
+                              if (valor !== "7") {
+                                setDescricaoPermuta("");
+                              }
+                            }}
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                          >
+                            <option value="">Selecione...</option>
+                            {formasPagamento.map((forma) => (
+                              <option key={forma.id} value={forma.id}>
+                                {forma.nome}
+                              </option>
+                            ))}
+                          </select>
                         </div>
-                        {isPermuta && (
+                        {/* Permuta */}
+                        {formaPagamentoId === "7" && (
+                          <p className="text-sm text-slate-500">
+                            Ao selecionar "Permuta", o pagamento e registrado
+                            como troca de bens ou servicos. Descreva abaixo o
+                            que foi trocado.
+                          </p>
+                        )}
+                        {formaPagamentoId === "7" && (
                           <textarea
                             placeholder="Descreva o que foi trocado na permuta..."
                             value={descricaoPermuta}

@@ -23,7 +23,7 @@ export default function RootLayout({
           <AuthGuard>
             <div className="min-h-screen">
               <Navbar />
-              <main className="pl-16">{children}</main>
+              <main className="">{children}</main>
             </div>
           </AuthGuard>
         </QueryClientProvider>

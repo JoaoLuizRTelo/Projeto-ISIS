@@ -51,6 +51,7 @@ def atualizar_debito(debito_id: int):
 def registrar_pagamento(debito_id: int):
     dados = request.get_json() or {}
     valor_pago = dados.get("valor_pago")
+    forma_pagamento_id = dados.get("forma_pagamento_id")
     if valor_pago is None:
         return jsonify({"erro": "Campo 'valor_pago' é obrigatório"}), 400
     is_permuta = bool(dados.get("is_permuta", False))
@@ -62,5 +63,6 @@ def registrar_pagamento(debito_id: int):
         usuario_id=getattr(request, "usuario_id", None),
         is_permuta=is_permuta,
         descricao_permuta=descricao_permuta,
+        forma_pagamento_id=forma_pagamento_id,
     )
     return jsonify(resultado), 200

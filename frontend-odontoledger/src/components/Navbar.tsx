@@ -78,23 +78,6 @@ function IconUsers({ className }: { className?: string }) {
   );
 }
 
-function IconUserPlus({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-      />
-    </svg>
-  );
-}
 
 function IconLogout({ className }: { className?: string }) {
   return (
@@ -109,6 +92,45 @@ function IconLogout({ className }: { className?: string }) {
         strokeLinejoin="round"
         strokeWidth={1.8}
         d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+      />
+    </svg>
+  );
+}
+
+
+function IconHistory({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 8v4l3 2"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        strokeWidth={1.8}
+      />
+      <circle
+        cx="6"
+        cy="12"
+        r="0.8"
+        fill="currentColor"
+        stroke="none"
+      />
+      <circle
+        cx="18"
+        cy="12"
+        r="0.8"
+        fill="currentColor"
+        stroke="none"
       />
     </svg>
   );
@@ -146,12 +168,13 @@ const NAV_ITEMS = [
     sub: false,
   },
   {
-    href: "/pacientes/cadastro",
-    label: "Cadastrar Paciente",
-    Icon: IconUserPlus,
-    exact: false,
-    sub: true,
-  },
+    href: "/historicos",
+    label: "Históricos 🚧",
+    Icon: IconHistory,
+    exact: true,
+    sub: false,
+  }
+
 ];
 
 // ── Componente ────────────────────────────────────────────────────────────────
@@ -170,7 +193,7 @@ export function Navbar() {
       {/* Logo */}
       <Link
         href="/dashboard"
-        className="flex items-center h-16 px-[18px] border-b border-slate-100 shrink-0"
+        className="flex items-center h-16 px-4.5 border-b border-slate-100 shrink-0"
       >
         <span className="text-2xl shrink-0">🦷</span>
         <span className="ml-3 text-base font-bold text-indigo-800 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
@@ -188,7 +211,7 @@ export function Navbar() {
               href={href}
               title={label}
               className={`flex items-center h-10 rounded-lg mx-2 transition-colors ${
-                sub ? "pl-[18px]" : "pl-3"
+                sub ? "pl-4.5" : "pl-3"
               } ${
                 active
                   ? "bg-indigo-50 text-indigo-700"
@@ -222,7 +245,7 @@ export function Navbar() {
           title="Sair"
           className="flex items-center h-10 w-full px-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
         >
-          <IconLogout className="w-5 h-5 shrink-0 ml-[1px]" />
+          <IconLogout className="w-5 h-5 shrink-0 ml-px" />
           <span className="ml-3 text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
             Sair
           </span>
