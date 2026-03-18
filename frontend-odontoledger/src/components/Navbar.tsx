@@ -78,7 +78,6 @@ function IconUsers({ className }: { className?: string }) {
   );
 }
 
-
 function IconLogout({ className }: { className?: string }) {
   return (
     <svg
@@ -97,7 +96,6 @@ function IconLogout({ className }: { className?: string }) {
   );
 }
 
-
 function IconHistory({ className }: { className?: string }) {
   return (
     <svg
@@ -112,25 +110,26 @@ function IconHistory({ className }: { className?: string }) {
         strokeWidth={1.8}
         d="M12 8v4l3 2"
       />
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
+      <circle cx="12" cy="12" r="9" strokeWidth={1.8} />
+      <circle cx="6" cy="12" r="0.8" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function IconInstallments({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
         strokeWidth={1.8}
-      />
-      <circle
-        cx="6"
-        cy="12"
-        r="0.8"
-        fill="currentColor"
-        stroke="none"
-      />
-      <circle
-        cx="18"
-        cy="12"
-        r="0.8"
-        fill="currentColor"
-        stroke="none"
+        d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
       />
     </svg>
   );
@@ -161,6 +160,13 @@ const NAV_ITEMS = [
     sub: false,
   },
   {
+    href: "/parcelamentos",
+    label: "Parcelamentos",
+    Icon: IconInstallments,
+    exact: false,
+    sub: false,
+  },
+  {
     href: "/pacientes",
     label: "Pacientes",
     Icon: IconUsers,
@@ -173,8 +179,7 @@ const NAV_ITEMS = [
     Icon: IconHistory,
     exact: true,
     sub: false,
-  }
-
+  },
 ];
 
 // ── Componente ────────────────────────────────────────────────────────────────

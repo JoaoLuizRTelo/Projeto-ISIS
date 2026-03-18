@@ -9,6 +9,7 @@ from . import (
     notificacoes_service,
     pagamentos_service,
     pacientes_service,
+    parcelamentos_service,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "notificacoes_service",
     "pagamentos_service",
     "pacientes_service",
+    "parcelamentos_service",
 ]
