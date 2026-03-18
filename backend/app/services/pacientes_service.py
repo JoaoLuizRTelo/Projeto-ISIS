@@ -53,7 +53,7 @@ def list_pacientes(
             SELECT id, nome, cpf, email, telefone, cidade, data_primeiro_atendimento
             FROM pacientes
             WHERE {where_sql}
-            ORDER BY data_criacao DESC
+            ORDER BY nome ASC
             LIMIT %s OFFSET %s
             """,
             params + [limit, offset],

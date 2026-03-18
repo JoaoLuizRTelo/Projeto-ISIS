@@ -1,0 +1,391 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { odontoledgerApi } from "@/lib/api";
+
+interface FormData {
+  nome: string;
+  cpf: string;
+  data_nascimento: string;
+  genero: string;
+  email: string;
+  telefone: string;
+  endereco: string;
+  cidade: string;
+  estado: string;
+  cep: string;
+  profissao: string;
+  [key: string]: string;
+}
+
+const ESTADOS_BR = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
+];
+
+const campoVazio = (): FormData => ({
+  nome: "",
+  cpf: "",
+  data_nascimento: "",
+  genero: "",
+  email: "",
+  telefone: "",
+  endereco: "",
+  cidade: "",
+  estado: "",
+  cep: "",
+  profissao: "",
+});
+
+// Máscaras simples
+function maskCPF(value: string) {
+  return value
+    .replace(/\D/g, "")
+    .slice(0, 11)
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+}
+
+function maskTelefone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (digits.length <= 10)
+    return digits.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
+  return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+}
+
+function maskCEP(value: string) {
+  return value
+    .replace(/\D/g, "")
+    .slice(0, 8)
+    .replace(/(\d{5})(\d{0,3})/, "$1-$2");
+}
+
+export default function CadastroPacientePage() {
+  const router = useRouter();
+  const [form, setForm] = useState<FormData>(campoVazio());
+  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState(false);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
+    const { name, value } = e.target;
+    let mascarado = value;
+    if (name === "cpf") mascarado = maskCPF(value);
+    if (name === "telefone") mascarado = maskTelefone(value);
+    if (name === "cep") mascarado = maskCEP(value);
+    setForm((prev) => ({ ...prev, [name]: mascarado }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErro(null);
+    setLoading(true);
+    try {
+      await odontoledgerApi.pacientes.cadastrar(form);
+      setSucesso(true);
+      setForm(campoVazio());
+      setTimeout(() => router.push("/pacientes"), 1500);
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.erro ||
+        err.response?.data?.message ||
+        "Erro ao cadastrar paciente.";
+      setErro(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-slate-50 p-6">
+      <div className="max-w-2xl mx-auto">
+        {/* Cabeçalho */}
+        <div className="mb-6 flex items-center gap-3">
+          <button
+            onClick={() => router.back()}
+            className="text-slate-500 hover:text-slate-800 transition-colors text-sm"
+          >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 100 100"
+                width="32"
+                height="32"
+              >
+                <line
+                  x1="75"
+                  y1="50"
+                  x2="25"
+                  y2="50"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+                <polyline
+                  points="45,30 25,50 45,70"
+                  fill="none"
+                  stroke="#2d6be4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+          </button>
+          <h1 className="text-2xl font-bold text-slate-800">
+            Cadastro de Paciente
+          </h1>
+        </div>
+
+        {/* Feedback */}
+        {sucesso && (
+          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm font-medium">
+            ✓ Paciente cadastrado com sucesso! Redirecionando...
+          </div>
+        )}
+        {erro && (
+          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
+            {erro}
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white rounded-xl shadow p-6 space-y-6"
+        >
+          {/* Dados pessoais */}
+          <section>
+            <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">
+              Dados Pessoais
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {/* Nome */}
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Nome completo <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="nome"
+                  value={form.nome}
+                  onChange={handleChange}
+                  required
+                  placeholder="Ex: João da Silva"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* CPF */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  CPF <span className="text-red-500">*</span>
+                </label>
+                <input
+                  name="cpf"
+                  value={form.cpf}
+                  onChange={handleChange}
+                  required
+                  placeholder="000.000.000-00"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Data de nascimento */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Data de nascimento <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  name="data_nascimento"
+                  value={form.data_nascimento}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Gênero */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Gênero <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="genero"
+                  value={form.genero}
+                  onChange={handleChange}
+                  required
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                >
+                  <option value="">Selecione...</option>
+                  <option value="m">Masculino</option>
+                  <option value="f">Feminino</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+
+              {/* Profissão */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Profissão
+                </label>
+                <input
+                  name="profissao"
+                  value={form.profissao}
+                  onChange={handleChange}
+                  placeholder="Ex: Advogada"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Contato */}
+          <section>
+            <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">
+              Contato
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  E-mail
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="paciente@email.com"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Telefone
+                </label>
+                <input
+                  name="telefone"
+                  value={form.telefone}
+                  onChange={handleChange}
+                  placeholder="(00) 00000-0000"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Endereço */}
+          <section>
+            <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">
+              Endereço
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Logradouro
+                </label>
+                <input
+                  name="endereco"
+                  value={form.endereco}
+                  onChange={handleChange}
+                  placeholder="Rua, número, complemento"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Cidade
+                </label>
+                <input
+                  name="cidade"
+                  value={form.cidade}
+                  onChange={handleChange}
+                  placeholder="Ex: Sinop"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Estado
+                </label>
+                <select
+                  name="estado"
+                  value={form.estado}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                >
+                  <option value="">Selecione...</option>
+                  {ESTADOS_BR.map((uf) => (
+                    <option key={uf} value={uf}>
+                      {uf}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  CEP
+                </label>
+                <input
+                  name="cep"
+                  value={form.cep}
+                  onChange={handleChange}
+                  placeholder="00000-000"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Botões */}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? "Salvando..." : "Cadastrar Paciente"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,256 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuthStore } from "@/store/auth";
+
+// ── Ícones ───────────────────────────────────────────────────────────────────
+
+function IconHome({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+      />
+    </svg>
+  );
+}
+
+function IconCalendar({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+      />
+    </svg>
+  );
+}
+
+function IconDebit({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
+      />
+    </svg>
+  );
+}
+
+function IconUsers({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m4-4a4 4 0 100-8 4 4 0 000 8z"
+      />
+    </svg>
+  );
+}
+
+
+function IconLogout({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+      />
+    </svg>
+  );
+}
+
+
+function IconHistory({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 8v4l3 2"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        strokeWidth={1.8}
+      />
+      <circle
+        cx="6"
+        cy="12"
+        r="0.8"
+        fill="currentColor"
+        stroke="none"
+      />
+      <circle
+        cx="18"
+        cy="12"
+        r="0.8"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+// ── Links ─────────────────────────────────────────────────────────────────────
+
+const NAV_ITEMS = [
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    Icon: IconHome,
+    exact: true,
+    sub: false,
+  },
+  {
+    href: "/agendamentos",
+    label: "Agendamentos",
+    Icon: IconCalendar,
+    exact: false,
+    sub: false,
+  },
+  {
+    href: "/debitos",
+    label: "Débitos",
+    Icon: IconDebit,
+    exact: false,
+    sub: false,
+  },
+  {
+    href: "/pacientes",
+    label: "Pacientes",
+    Icon: IconUsers,
+    exact: true,
+    sub: false,
+  },
+  {
+    href: "/historicos",
+    label: "Históricos 🚧",
+    Icon: IconHistory,
+    exact: true,
+    sub: false,
+  }
+
+];
+
+// ── Componente ────────────────────────────────────────────────────────────────
+
+export function Navbar() {
+  const { usuario, logout } = useAuthStore();
+  const pathname = usePathname();
+
+  if (!usuario) return null;
+
+  const isActive = (href: string, exact: boolean) =>
+    exact ? pathname === href : pathname.startsWith(href);
+
+  return (
+    <nav className="group fixed left-0 top-0 h-screen w-16 hover:w-56 transition-all duration-200 ease-in-out bg-white border-r border-slate-200 shadow-md z-50 flex flex-col overflow-hidden">
+      {/* Logo */}
+      <Link
+        href="/dashboard"
+        className="flex items-center h-16 px-4.5 border-b border-slate-100 shrink-0"
+      >
+        <span className="text-2xl shrink-0">🦷</span>
+        <span className="ml-3 text-base font-bold text-indigo-800 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+          OdontoLedger
+        </span>
+      </Link>
+
+      {/* Links de navegação */}
+      <div className="flex-1 py-3 space-y-0.5 overflow-y-auto overflow-x-hidden">
+        {NAV_ITEMS.map(({ href, label, Icon, exact, sub }) => {
+          const active = isActive(href, exact);
+          return (
+            <Link
+              key={href}
+              href={href}
+              title={label}
+              className={`flex items-center h-10 rounded-lg mx-2 transition-colors ${
+                sub ? "pl-4.5" : "pl-3"
+              } ${
+                active
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              <Icon className="w-5 h-5 shrink-0" />
+              <span className="ml-3 text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+                {label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Usuário + Sair */}
+      <div className="border-t border-slate-100 p-2 shrink-0">
+        <div className="flex items-center h-10 px-2 mb-1">
+          <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0 uppercase">
+            {usuario.nome.charAt(0)}
+          </div>
+          <span className="ml-3 text-xs text-slate-500 whitespace-nowrap truncate opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+            {usuario.nome}
+          </span>
+        </div>
+        <button
+          onClick={() => {
+            logout();
+            window.location.href = "/login";
+          }}
+          title="Sair"
+          className="flex items-center h-10 w-full px-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
+        >
+          <IconLogout className="w-5 h-5 shrink-0 ml-px" />
+          <span className="ml-3 text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+            Sair
+          </span>
+        </button>
+      </div>
+    </nav>
+  );
+}
