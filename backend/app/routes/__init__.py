@@ -11,6 +11,7 @@ from . import (
     notificacoes,
     pagamentos,
     pacientes,
+    parcelamentos,
 )
 
 
@@ -20,6 +21,7 @@ BLUEPRINTS = [
     agendamentos.bp,
     debitos.bp,
     pagamentos.bp,
+    parcelamentos.bp,
     dashboard.bp,
     notificacoes.bp,
     health.bp,

@@ -13,6 +13,8 @@ bp = Blueprint("agendamentos", __name__, url_prefix="/api/agendamentos")
 def listar_agendamentos():
     filtros = {
         "data": request.args.get("data"),
+        "data_inicio": request.args.get("data_inicio"),
+        "data_fim": request.args.get("data_fim"),
         "dentista_id": request.args.get("dentista_id"),
         "status": request.args.get("status"),
     }
@@ -30,3 +32,40 @@ def criar_agendamento():
         current_app.config["DATABASE_URL"], dados
     )
     return jsonify(resultado), 201
+
+
+@bp.route("/<int:agendamento_id>", methods=["PUT"])
+@require_token
+def atualizar_agendamento(agendamento_id: int):
+    dados = request.get_json() or {}
+    resultado = agendamentos_service.update_agendamento(
+        current_app.config["DATABASE_URL"], agendamento_id, dados
+    )
+    return jsonify(resultado), 200
+
+
+@bp.route("/<int:agendamento_id>/cancelar", methods=["POST"])
+@require_token
+def cancelar_agendamento(agendamento_id: int):
+    resultado = agendamentos_service.cancel_agendamento(
+        current_app.config["DATABASE_URL"], agendamento_id
+    )
+    return jsonify(resultado), 200
+
+
+@bp.route("/<int:agendamento_id>/confirmar", methods=["POST"])
+@require_token
+def confirmar_agendamento(agendamento_id: int):
+    resultado = agendamentos_service.confirm_agendamento(
+        current_app.config["DATABASE_URL"], agendamento_id
+    )
+    return jsonify(resultado), 200
+
+
+@bp.route("/<int:agendamento_id>/realizar", methods=["POST"])
+@require_token
+def realizar_agendamento(agendamento_id: int):
+    resultado = agendamentos_service.complete_agendamento(
+        current_app.config["DATABASE_URL"], agendamento_id
+    )
+    return jsonify(resultado), 200

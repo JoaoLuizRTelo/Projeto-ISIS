@@ -76,6 +76,8 @@ export const odontoledgerApi = {
   agendamentos: {
     listar: (params?: {
       data?: string;
+      data_inicio?: string;
+      data_fim?: string;
       dentista_id?: number;
       status?: string;
     }) => api.get("/agendamentos", { params }),
@@ -86,6 +88,54 @@ export const odontoledgerApi = {
       hora_agendamento: string;
       tipo_consulta?: string;
     }) => api.post("/agendamentos", data),
+    atualizar: (
+      id: number,
+      data: {
+        paciente_id?: number;
+        data_agendamento?: string;
+        hora_agendamento?: string;
+        tipo_consulta?: string;
+        status?: string;
+      },
+    ) => api.put(`/agendamentos/${id}`, data),
+    cancelar: (id: number) => api.post(`/agendamentos/${id}/cancelar`),
+    confirmar: (id: number) => api.post(`/agendamentos/${id}/confirmar`),
+    realizar: (id: number) => api.post(`/agendamentos/${id}/realizar`),
+  },
+  parcelamentos: {
+    listar: (params?: { status?: string; paciente_id?: number }) =>
+      api.get("/parcelamentos", { params }),
+    buscar: (id: number) => api.get(`/parcelamentos/${id}`),
+    criar: (data: {
+      paciente_id: number;
+      valor_total: number;
+      quantidade_parcelas: number;
+      taxa_juros?: number;
+      data_primeiro_vencimento: string;
+      debito_id?: number;
+      observacoes?: string;
+    }) => api.post("/parcelamentos", data),
+    atualizar: (id: number, data: { observacoes?: string }) =>
+      api.put(`/parcelamentos/${id}`, data),
+    quitar: (
+      id: number,
+      data: {
+        forma_pagamento_id?: number;
+        valor_total_pago?: number;
+        observacao?: string;
+      },
+    ) => api.post(`/parcelamentos/${id}/quitar`, data),
+    cancelar: (id: number) => api.post(`/parcelamentos/${id}/cancelar`),
+    pagarParcela: (
+      parcelaId: number,
+      data: {
+        valor_pago: number;
+        forma_pagamento_id?: number;
+        observacao?: string;
+      },
+    ) => api.post(`/parcelamentos/parcela/${parcelaId}/pagar`, data),
+    listarProximas: (dias?: number) =>
+      api.get("/parcelamentos/proximas", { params: { dias } }),
   },
 };
 

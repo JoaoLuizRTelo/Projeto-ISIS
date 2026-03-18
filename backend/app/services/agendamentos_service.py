@@ -20,6 +20,8 @@ def _serialize_agendamento(agendamento: dict) -> dict:
 
 def list_agendamentos(dsn: str, filtros: Dict[str, Any]) -> Dict[str, List[dict]]:
     data = filtros.get("data")
+    data_inicio = filtros.get("data_inicio")
+    data_fim = filtros.get("data_fim")
     dentista_id = filtros.get("dentista_id")
     status = filtros.get("status")
 
@@ -37,6 +39,16 @@ def list_agendamentos(dsn: str, filtros: Dict[str, Any]) -> Dict[str, List[dict]
     if data:
         query.append(" AND a.data_agendamento = %s")
         params.append(data)
+    elif data_inicio and data_fim:
+        query.append(" AND a.data_agendamento >= %s AND a.data_agendamento <= %s")
+        params.append(data_inicio)
+        params.append(data_fim)
+    elif data_inicio:
+        query.append(" AND a.data_agendamento >= %s")
+        params.append(data_inicio)
+    elif data_fim:
+        query.append(" AND a.data_agendamento <= %s")
+        params.append(data_fim)
     if dentista_id:
         query.append(" AND a.dentista_id = %s")
         params.append(dentista_id)
@@ -95,3 +107,124 @@ def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
             }
         ),
     }
+
+
+def update_agendamento(
+    dsn: str, agendamento_id: int, dados: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Atualiza um agendamento existente."""
+    campos_permitidos = [
+        "paciente_id",
+        "data_agendamento",
+        "hora_agendamento",
+        "tipo_consulta",
+        "status",
+    ]
+    updates = []
+    params: List[Any] = []
+
+    for campo in campos_permitidos:
+        if campo in dados:
+            updates.append(f"{campo} = %s")
+            params.append(dados[campo])
+
+    if not updates:
+        raise ValidationError("Nenhum campo para atualizar")
+
+    params.append(agendamento_id)
+
+    with get_connection(dsn) as conn:
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        # Verifica se o agendamento existe
+        cur.execute("SELECT id FROM agendamentos WHERE id = %s", (agendamento_id,))
+        if not cur.fetchone():
+            raise ValidationError("Agendamento não encontrado")
+
+        sql = f"UPDATE agendamentos SET {', '.join(updates)} WHERE id = %s RETURNING *"
+        cur.execute(sql, params)
+        agendamento = cur.fetchone()
+
+        # Busca dados completos com joins
+        cur.execute(
+            """
+            SELECT a.*, p.nome as paciente_nome, u.nome as dentista_nome
+            FROM agendamentos a
+            JOIN pacientes p ON p.id = a.paciente_id
+            JOIN usuarios u ON u.id = a.dentista_id
+            WHERE a.id = %s
+            """,
+            (agendamento_id,),
+        )
+        agendamento_completo = cur.fetchone()
+
+    return {
+        "mensagem": "Agendamento atualizado com sucesso",
+        "agendamento": _serialize_agendamento(agendamento_completo),
+    }
+
+
+def cancel_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
+    """Cancela um agendamento."""
+    with get_connection(dsn) as conn:
+        cur = conn.cursor()
+
+        cur.execute(
+            "SELECT id, status FROM agendamentos WHERE id = %s", (agendamento_id,)
+        )
+        agendamento = cur.fetchone()
+
+        if not agendamento:
+            raise ValidationError("Agendamento não encontrado")
+
+        if agendamento[1] == "cancelado":
+            raise ValidationError("Agendamento já está cancelado")
+
+        cur.execute(
+            "UPDATE agendamentos SET status = 'cancelado' WHERE id = %s",
+            (agendamento_id,),
+        )
+
+    return {"mensagem": "Agendamento cancelado com sucesso"}
+
+
+def confirm_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
+    """Confirma um agendamento."""
+    with get_connection(dsn) as conn:
+        cur = conn.cursor()
+
+        cur.execute(
+            "SELECT id, status FROM agendamentos WHERE id = %s", (agendamento_id,)
+        )
+        agendamento = cur.fetchone()
+
+        if not agendamento:
+            raise ValidationError("Agendamento não encontrado")
+
+        cur.execute(
+            "UPDATE agendamentos SET status = 'confirmado' WHERE id = %s",
+            (agendamento_id,),
+        )
+
+    return {"mensagem": "Agendamento confirmado com sucesso"}
+
+
+def complete_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
+    """Marca um agendamento como realizado."""
+    with get_connection(dsn) as conn:
+        cur = conn.cursor()
+
+        cur.execute(
+            "SELECT id, status FROM agendamentos WHERE id = %s", (agendamento_id,)
+        )
+        agendamento = cur.fetchone()
+
+        if not agendamento:
+            raise ValidationError("Agendamento não encontrado")
+
+        cur.execute(
+            "UPDATE agendamentos SET status = 'realizado' WHERE id = %s",
+            (agendamento_id,),
+        )
+
+    return {"mensagem": "Agendamento marcado como realizado"}
