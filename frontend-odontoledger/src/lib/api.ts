@@ -50,7 +50,8 @@ export const odontoledgerApi = {
       api.put(`/pacientes/${id}`, data),
   },
   debitos: {
-    listarTodos: () => api.get("/debitos"),
+    listarTodos: (params?: { pagina?: number; limit?: number }) =>
+      api.get("/debitos", { params }),
     listarPorPaciente: (pacienteId: number) =>
       api.get(`/debitos/paciente/${pacienteId}`),
     criar: (data: Record<string, unknown>) => api.post("/debitos", data),
@@ -98,7 +99,10 @@ export const odontoledgerApi = {
         status?: string;
       },
     ) => api.put(`/agendamentos/${id}`, data),
-    cancelar: (id: number) => api.post(`/agendamentos/${id}/cancelar`),
+    cancelar: (id: number, motivoCancelamento?: string) =>
+      api.post(`/agendamentos/${id}/cancelar`, {
+        motivo_cancelamento: motivoCancelamento,
+      }),
     confirmar: (id: number) => api.post(`/agendamentos/${id}/confirmar`),
     realizar: (id: number) => api.post(`/agendamentos/${id}/realizar`),
   },

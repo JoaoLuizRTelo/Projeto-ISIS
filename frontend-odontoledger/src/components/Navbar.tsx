@@ -173,13 +173,6 @@ const NAV_ITEMS = [
     exact: true,
     sub: false,
   },
-  {
-    href: "/historicos",
-    label: "Históricos 🚧",
-    Icon: IconHistory,
-    exact: true,
-    sub: false,
-  },
 ];
 
 // ── Componente ────────────────────────────────────────────────────────────────

@@ -11,7 +11,11 @@ bp = Blueprint("debitos", __name__, url_prefix="/api/debitos")
 @bp.route("", methods=["GET"])
 @require_token
 def listar_todos_debitos():
-    resultado = debitos_service.list_all_debitos(current_app.config["DATABASE_URL"])
+    pagina = request.args.get("pagina", 1, type=int)
+    limit = request.args.get("limit", 50, type=int)
+    resultado = debitos_service.list_all_debitos(
+        current_app.config["DATABASE_URL"], pagina, limit
+    )
     return jsonify(resultado), 200
 
 

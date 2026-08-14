@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, time
 from typing import Any, Dict, List
 
+import psycopg2.errors
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
@@ -93,8 +94,7 @@ def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
                 ),
             )
             agendamento = cur.fetchone()
-        except Exception as exc:
-            # psycopg2 raises IntegrityError for unique constraint violations
+        except psycopg2.errors.UniqueViolation as exc:
             raise ConflictError("Horário já agendado para este dentista") from exc
 
     return {
@@ -164,8 +164,13 @@ def update_agendamento(
     }
 
 
-def cancel_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
+def cancel_agendamento(
+    dsn: str, agendamento_id: int, motivo_cancelamento: str = ""
+) -> Dict[str, Any]:
     """Cancela um agendamento."""
+    if not motivo_cancelamento:
+        raise ValidationError("Informe o motivo do cancelamento")
+
     with get_connection(dsn) as conn:
         cur = conn.cursor()
 
@@ -181,8 +186,8 @@ def cancel_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
             raise ValidationError("Agendamento já está cancelado")
 
         cur.execute(
-            "UPDATE agendamentos SET status = 'cancelado' WHERE id = %s",
-            (agendamento_id,),
+            "UPDATE agendamentos SET status = 'cancelado', motivo_cancelamento = %s WHERE id = %s",
+            (motivo_cancelamento, agendamento_id),
         )
 
     return {"mensagem": "Agendamento cancelado com sucesso"}

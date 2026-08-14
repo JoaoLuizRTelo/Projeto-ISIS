@@ -9,20 +9,30 @@ from ..errors import ValidationError
 from ..utils.serializers import serialize_record
 
 
-def list_all_debitos(dsn: str) -> Dict[str, List[dict]]:
+def list_all_debitos(dsn: str, page: int = 1, limit: int = 50) -> Dict[str, Any]:
+    offset = (page - 1) * limit
+
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        cur.execute("SELECT COUNT(*) as total FROM debitos")
+        total = cur.fetchone()["total"]
+
         cur.execute(
             """
             SELECT d.*, p.nome as paciente_nome
             FROM debitos d
             LEFT JOIN pacientes p ON p.id = d.paciente_id
             ORDER BY d.data_vencimento DESC
-            """
+            LIMIT %s OFFSET %s
+            """,
+            (limit, offset),
         )
         debitos = cur.fetchall()
 
-    return serialize_record({"debitos": debitos})
+    return serialize_record(
+        {"debitos": debitos, "total": total, "pagina": page, "limit": limit}
+    )
 
 
 def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict]]:
@@ -147,79 +157,52 @@ def registrar_pagamento(
         if debito["status"] == "pago":
             raise ValidationError("Este débito já está quitado")
 
-        novo_saldo = max(float(debito["saldo_devedor"]) - valor_pago, 0)
-        novo_status = "pago" if novo_saldo == 0 else debito["status"]
+        if valor_pago > float(debito["saldo_devedor"]):
+            raise ValidationError("O valor pago não pode ser maior que o saldo devedor")
 
         cur.execute(
-            """
-            UPDATE debitos
-            SET saldo_devedor = %s, status = %s
-            WHERE id = %s
-            RETURNING id, descricao, valor_total, saldo_devedor, status
-            """,
-            (novo_saldo, novo_status, debito_id),
-        )
-        atualizado = cur.fetchone()
-
-        cur.execute(
-            "SELECT id, nome FROM FormasPagamentos WHERE id = %s",
+            "SELECT id, codigo FROM FormasPagamentos WHERE id = %s",
             (forma_pagamento_id,),
         )
         forma_pagamento = cur.fetchone()
         if not forma_pagamento:
             raise ValidationError("Forma de pagamento inválida")
 
-        tipo = "permuta" if is_permuta else str(forma_pagamento["nome"]).lower()
+        tipo = "permuta" if is_permuta else forma_pagamento["codigo"]
+
+        # A trigger `trigger_atualizar_saldo_debito` (função atualizar_saldo_debito)
+        # já desconta valor_pagamento de debitos.saldo_devedor e define o status
+        # (pago/parcialmente_pago) ao inserir em pagamentos. Não repetir o UPDATE
+        # aqui: fazê-lo antes do INSERT descontava o pagamento em dobro.
         cur.execute(
             """
-            SELECT EXISTS (
-                SELECT 1
-                FROM information_schema.columns
-                WHERE table_name = 'pagamentos'
-                  AND column_name = 'forma_pagamento_id'
-            ) AS has_forma_pagamento_id
-            """
+            INSERT INTO pagamentos
+                (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
+                 data_pagamento, recebido_por, is_permuta, descricao_permuta,
+                 forma_pagamento_id)
+            VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s)
+            """,
+            (
+                debito_id,
+                debito["paciente_id"],
+                valor_pago,
+                tipo,
+                usuario_id,
+                is_permuta,
+                descricao_permuta if is_permuta else None,
+                forma_pagamento_id,
+            ),
         )
-        has_forma_pagamento_id = bool(cur.fetchone()["has_forma_pagamento_id"])
 
-        if has_forma_pagamento_id:
-            cur.execute(
-                """
-                INSERT INTO pagamentos
-                    (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
-                     data_pagamento, recebido_por, is_permuta, descricao_permuta,
-                     forma_pagamento_id)
-                VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s)
-                """,
-                (
-                    debito_id,
-                    debito["paciente_id"],
-                    valor_pago,
-                    tipo,
-                    usuario_id,
-                    is_permuta,
-                    descricao_permuta if is_permuta else None,
-                    forma_pagamento_id,
-                ),
-            )
-        else:
-            cur.execute(
-                """
-                INSERT INTO pagamentos
-                    (debito_id, paciente_id, valor_pagamento, tipo_pagamento,
-                     data_pagamento, recebido_por, is_permuta, descricao_permuta)
-                VALUES (%s, %s, %s, %s, CURRENT_DATE, %s, %s, %s)
-                """,
-                (
-                    debito_id,
-                    debito["paciente_id"],
-                    valor_pago,
-                    tipo,
-                    usuario_id,
-                    is_permuta,
-                    descricao_permuta if is_permuta else None,
-                ),
-            )
+        cur.execute(
+            """
+            SELECT id, descricao, valor_total, saldo_devedor, status
+            FROM debitos
+            WHERE id = %s
+            """,
+            (debito_id,),
+        )
+        atualizado = cur.fetchone()
 
     return {
         "mensagem": "Pagamento registrado com sucesso",

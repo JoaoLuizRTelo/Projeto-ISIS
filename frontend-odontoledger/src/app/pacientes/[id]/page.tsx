@@ -45,8 +45,12 @@ interface Agendamento {
 interface Historico {
   id: number;
   data_consulta: string;
-  descricao: string;
-  procedimento: string;
+  queixa_principal: string | null;
+  diagnostico: string | null;
+  tratamento_realizado: string | null;
+  medicacoes: string | null;
+  observacoes: string | null;
+  proxima_consulta: string | null;
 }
 
 interface DetalhesPaciente {
@@ -387,15 +391,39 @@ export default function DetalhePacientePage() {
                   <div className="shrink-0 text-xs text-slate-400 w-20 pt-0.5">
                     {formatarData(h.data_consulta)}
                   </div>
-                  <div className="min-w-0">
-                    {h.procedimento && (
+                  <div className="min-w-0 space-y-0.5">
+                    {h.queixa_principal && (
                       <p className="text-sm font-medium text-slate-700">
-                        {h.procedimento}
+                        {h.queixa_principal}
                       </p>
                     )}
-                    {h.descricao && (
-                      <p className="text-sm text-slate-500 mt-0.5">
-                        {h.descricao}
+                    {h.diagnostico && (
+                      <p className="text-sm text-slate-500">
+                        <span className="font-medium text-slate-400">Diagnóstico: </span>
+                        {h.diagnostico}
+                      </p>
+                    )}
+                    {h.tratamento_realizado && (
+                      <p className="text-sm text-slate-500">
+                        <span className="font-medium text-slate-400">Tratamento: </span>
+                        {h.tratamento_realizado}
+                      </p>
+                    )}
+                    {h.medicacoes && (
+                      <p className="text-sm text-slate-500">
+                        <span className="font-medium text-slate-400">Medicações: </span>
+                        {h.medicacoes}
+                      </p>
+                    )}
+                    {h.observacoes && (
+                      <p className="text-sm text-slate-500">
+                        <span className="font-medium text-slate-400">Observações: </span>
+                        {h.observacoes}
+                      </p>
+                    )}
+                    {h.proxima_consulta && (
+                      <p className="text-xs text-slate-400">
+                        Próxima consulta: {formatarData(h.proxima_consulta)}
                       </p>
                     )}
                   </div>

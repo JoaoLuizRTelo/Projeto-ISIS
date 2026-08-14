@@ -79,7 +79,7 @@ export default function GestaoDebitosPage() {
     setLoading(true);
     try {
       const [resDebitos, resPacientes] = await Promise.all([
-        odontoledgerApi.debitos.listarTodos(),
+        odontoledgerApi.debitos.listarTodos({ limit: 500 }),
         odontoledgerApi.pacientes.listar({ limit: 500 }),
       ]);
       setDebitos(resDebitos.data.debitos ?? []);

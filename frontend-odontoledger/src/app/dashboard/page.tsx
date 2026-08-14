@@ -231,6 +231,15 @@ export default function DashboardPage() {
       href: null,
       isDebito: true,
     },
+    {
+      label: "Total de pacientes",
+      value: data.pacientes_ativos.toString(),
+      icon: <IconUsers />,
+      iconBg: "bg-violet-50",
+      iconColor: "text-violet-500",
+      accent: "from-violet-500 to-violet-400",
+      href: "/pacientes",
+    },
   ];
 
   return (
@@ -267,7 +276,7 @@ export default function DashboardPage() {
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {loading
-            ? Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
+            ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
             : cards.map((card) => (
                 <div
                   key={card.label}

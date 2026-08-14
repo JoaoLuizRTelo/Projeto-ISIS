@@ -47,8 +47,10 @@ def atualizar_agendamento(agendamento_id: int):
 @bp.route("/<int:agendamento_id>/cancelar", methods=["POST"])
 @require_token
 def cancelar_agendamento(agendamento_id: int):
+    dados = request.get_json() or {}
+    motivo_cancelamento = str(dados.get("motivo_cancelamento", "")).strip()
     resultado = agendamentos_service.cancel_agendamento(
-        current_app.config["DATABASE_URL"], agendamento_id
+        current_app.config["DATABASE_URL"], agendamento_id, motivo_cancelamento
     )
     return jsonify(resultado), 200
 
