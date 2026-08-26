@@ -20,6 +20,9 @@ export const PERFIS_CLINICA: TipoUsuario[] = [
   "secretaria",
 ];
 
+/** Quem escreve no prontuário — a secretária lê, mas não registra clínica. */
+export const PERFIS_PRONTUARIO: TipoUsuario[] = ["admin", "dentista"];
+
 export const ROTULO_PERFIL: Record<TipoUsuario, string> = {
   admin: "Administrador",
   dentista: "Dentista",
@@ -93,5 +96,6 @@ export function usePermissoes() {
     isAdmin: perfil === "admin",
     podeFinanceiro: perfil !== undefined && PERFIS_FINANCEIRO.includes(perfil),
     podeClinica: perfil !== undefined && PERFIS_CLINICA.includes(perfil),
+    podeProntuario: perfil !== undefined && PERFIS_PRONTUARIO.includes(perfil),
   };
 }

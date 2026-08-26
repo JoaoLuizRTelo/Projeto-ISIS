@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { odontoledgerApi } from "@/lib/api";
+import {
+  HistoricoClinicoSecao,
+  type RegistroHistorico,
+} from "@/components/HistoricoClinicoSecao";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -42,22 +46,11 @@ interface Agendamento {
   dentista_nome: string;
 }
 
-interface Historico {
-  id: number;
-  data_consulta: string;
-  queixa_principal: string | null;
-  diagnostico: string | null;
-  tratamento_realizado: string | null;
-  medicacoes: string | null;
-  observacoes: string | null;
-  proxima_consulta: string | null;
-}
-
 interface DetalhesPaciente {
   paciente: Paciente;
   debitos: Debito[];
   agendamentos: Agendamento[];
-  historico: Historico[];
+  historico: RegistroHistorico[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -126,7 +119,7 @@ export default function DetalhePacientePage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  const carregar = useCallback(() => {
     if (!id) return;
     odontoledgerApi.pacientes
       .buscar(Number(id))
@@ -134,6 +127,10 @@ export default function DetalhePacientePage() {
       .catch(() => setErro("Paciente não encontrado."))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
 
   if (loading)
     return (
@@ -151,29 +148,30 @@ export default function DetalhePacientePage() {
           className="text-sm text-blue-600 hover:underline"
         >
           <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 100 100"
-                width="32"
-                height="32"
-              >
-                <line
-                  x1="75"
-                  y1="50"
-                  x2="25"
-                  y2="50"
-                  stroke="#2d6be4"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                />
-                <polyline
-                  points="45,30 25,50 45,70"
-                  fill="none"
-                  stroke="#2d6be4"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg> Voltar
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 100 100"
+            width="32"
+            height="32"
+          >
+            <line
+              x1="75"
+              y1="50"
+              x2="25"
+              y2="50"
+              stroke="#2d6be4"
+              strokeWidth="8"
+              strokeLinecap="round"
+            />
+            <polyline
+              points="45,30 25,50 45,70"
+              fill="none"
+              stroke="#2d6be4"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>{" "}
+          Voltar
         </button>
       </div>
     );
@@ -379,59 +377,12 @@ export default function DetalhePacientePage() {
           </Secao>
         </div>
 
-        {/* Histórico clínico */}
-        {historico.length > 0 && (
-          <Secao titulo={`Histórico clínico (${historico.length})`}>
-            <div className="space-y-2">
-              {historico.map((h) => (
-                <div
-                  key={h.id}
-                  className="flex gap-3 p-3 rounded-lg bg-slate-50 border border-slate-100"
-                >
-                  <div className="shrink-0 text-xs text-slate-400 w-20 pt-0.5">
-                    {formatarData(h.data_consulta)}
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    {h.queixa_principal && (
-                      <p className="text-sm font-medium text-slate-700">
-                        {h.queixa_principal}
-                      </p>
-                    )}
-                    {h.diagnostico && (
-                      <p className="text-sm text-slate-500">
-                        <span className="font-medium text-slate-400">Diagnóstico: </span>
-                        {h.diagnostico}
-                      </p>
-                    )}
-                    {h.tratamento_realizado && (
-                      <p className="text-sm text-slate-500">
-                        <span className="font-medium text-slate-400">Tratamento: </span>
-                        {h.tratamento_realizado}
-                      </p>
-                    )}
-                    {h.medicacoes && (
-                      <p className="text-sm text-slate-500">
-                        <span className="font-medium text-slate-400">Medicações: </span>
-                        {h.medicacoes}
-                      </p>
-                    )}
-                    {h.observacoes && (
-                      <p className="text-sm text-slate-500">
-                        <span className="font-medium text-slate-400">Observações: </span>
-                        {h.observacoes}
-                      </p>
-                    )}
-                    {h.proxima_consulta && (
-                      <p className="text-xs text-slate-400">
-                        Próxima consulta: {formatarData(h.proxima_consulta)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Secao>
-        )}
+        {/* Histórico clínico — leitura e escrita (item 4 do backlog) */}
+        <HistoricoClinicoSecao
+          pacienteId={Number(id)}
+          historico={historico}
+          onAtualizado={carregar}
+        />
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ interface Debito {
   paciente_id: number;
   paciente_nome: string;
   descricao: string;
+  procedimento_nome: string | null;
   valor_total: number;
   saldo_devedor: number;
   data_vencimento: string;
@@ -25,6 +26,7 @@ interface Debito {
 interface NovoDebito {
   paciente_id: string;
   descricao: string;
+  procedimento_id: string;
   valor_total: string;
   data_vencimento: string;
 }
@@ -52,9 +54,16 @@ const statusBadge: Record<string, string> = {
 const novoVazio = (): NovoDebito => ({
   paciente_id: "",
   descricao: "",
+  procedimento_id: "",
   valor_total: "",
   data_vencimento: "",
 });
+
+interface Procedimento {
+  id: number;
+  nome: string;
+  valor_padrao: number;
+}
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
@@ -62,6 +71,7 @@ export default function GestaoDebitosPage() {
   const { podeFinanceiro } = usePermissoes();
   const [debitos, setDebitos] = useState<Debito[]>([]);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [procedimentos, setProcedimentos] = useState<Procedimento[]>([]);
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -80,12 +90,14 @@ export default function GestaoDebitosPage() {
   const carregarDados = useCallback(async () => {
     setLoading(true);
     try {
-      const [resDebitos, resPacientes] = await Promise.all([
+      const [resDebitos, resPacientes, resProcedimentos] = await Promise.all([
         odontoledgerApi.debitos.listarTodos({ limit: 500 }),
         odontoledgerApi.pacientes.listar({ limit: 500 }),
+        odontoledgerApi.procedimentos.listar(),
       ]);
       setDebitos(resDebitos.data.debitos ?? []);
       setPacientes(resPacientes.data.pacientes ?? []);
+      setProcedimentos(resProcedimentos.data.procedimentos ?? []);
     } catch {
       setErro("Erro ao carregar dados.");
     } finally {
@@ -110,6 +122,18 @@ export default function GestaoDebitosPage() {
       )
     : [];
 
+  // Escolher um procedimento do catálogo preenche a descrição e sugere o
+  // valor de tabela; ambos continuam editáveis (desconto, pacote).
+  const selecionarProcedimento = (id: string) => {
+    const proc = procedimentos.find((p) => String(p.id) === id);
+    setForm((prev) => ({
+      ...prev,
+      procedimento_id: id,
+      descricao: proc ? proc.nome : prev.descricao,
+      valor_total: proc ? String(proc.valor_padrao) : prev.valor_total,
+    }));
+  };
+
   const selecionarPaciente = (p: Paciente) => {
     setForm((prev) => ({ ...prev, paciente_id: String(p.id) }));
     setBuscaPaciente(p.nome);
@@ -129,6 +153,9 @@ export default function GestaoDebitosPage() {
       await odontoledgerApi.debitos.criar({
         paciente_id: Number(form.paciente_id),
         descricao: form.descricao,
+        procedimento_id: form.procedimento_id
+          ? Number(form.procedimento_id)
+          : undefined,
         valor_total: parseFloat(form.valor_total),
         data_vencimento: form.data_vencimento,
       });
@@ -254,8 +281,29 @@ export default function GestaoDebitosPage() {
               {/* Descrição / Procedimento */}
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Procedimento / Descrição{" "}
-                  <span className="text-red-500">*</span>
+                  Procedimento do catálogo
+                </label>
+                <select
+                  value={form.procedimento_id}
+                  onChange={(e) => selecionarProcedimento(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                >
+                  <option value="">Nenhum — descrever livremente abaixo</option>
+                  {procedimentos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome} — {fmt(p.valor_padrao)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Ao escolher, a descrição e o valor abaixo são preenchidos com
+                  os dados de tabela — e continuam editáveis.
+                </p>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                  Descrição <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -404,6 +452,11 @@ export default function GestaoDebitosPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-medium text-slate-800 truncate">
                       {d.descricao}
+                      {d.procedimento_nome && (
+                        <span className="ml-2 align-middle inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
+                          catálogo
+                        </span>
+                      )}
                     </p>
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[d.status] ?? "bg-slate-100 text-slate-600"}`}

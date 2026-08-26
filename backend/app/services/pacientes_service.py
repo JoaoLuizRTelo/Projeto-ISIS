@@ -75,9 +75,11 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
 
         cur.execute(
             """
-            SELECT * FROM historico_clinico
-            WHERE paciente_id = %s
-            ORDER BY data_consulta DESC
+            SELECT h.*, u.nome AS dentista_nome
+            FROM historico_clinico h
+            JOIN usuarios u ON u.id = h.dentista_id
+            WHERE h.paciente_id = %s
+            ORDER BY h.data_consulta DESC, h.id DESC
             """,
             (paciente_id,),
         )

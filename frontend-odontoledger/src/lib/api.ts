@@ -44,6 +44,70 @@ export const odontoledgerApi = {
     marcarTodasComoLidas: () => api.patch("/notificacoes/lidas"),
     rotinaDiaria: () => api.post("/notificacoes/rotina-diaria"),
   },
+  procedimentos: {
+    listar: (params?: { incluir_inativos?: boolean }) =>
+      api.get("/procedimentos", { params }),
+    buscar: (id: number) => api.get(`/procedimentos/${id}`),
+    criar: (data: {
+      nome: string;
+      descricao?: string;
+      valor_padrao: number | string;
+      tempo_estimado_minutos?: number | null;
+    }) => api.post("/procedimentos", data),
+    atualizar: (
+      id: number,
+      data: {
+        nome?: string;
+        descricao?: string;
+        valor_padrao?: number | string;
+        tempo_estimado_minutos?: number | null;
+        ativo?: boolean;
+      },
+    ) => api.put(`/procedimentos/${id}`, data),
+    desativar: (id: number) => api.delete(`/procedimentos/${id}`),
+
+    // Procedimentos de um agendamento (passo 4 da Fig. 3 do TCC).
+    listarDoAgendamento: (agendamentoId: number) =>
+      api.get(`/agendamentos/${agendamentoId}/procedimentos`),
+    definirDoAgendamento: (
+      agendamentoId: number,
+      procedimentos: Array<{
+        procedimento_id: number;
+        valor_realizado?: number | string;
+        realizado?: boolean;
+      }>,
+    ) =>
+      api.put(`/agendamentos/${agendamentoId}/procedimentos`, {
+        procedimentos,
+      }),
+    marcarRealizado: (vinculoId: number, realizado: boolean) =>
+      api.patch(`/agendamentos/procedimento/${vinculoId}/realizado`, {
+        realizado,
+      }),
+  },
+  historico: {
+    listarPorPaciente: (pacienteId: number) =>
+      api.get(`/pacientes/${pacienteId}/historico`),
+    buscar: (id: number) => api.get(`/historico/${id}`),
+    criar: (
+      pacienteId: number,
+      data: {
+        data_consulta: string;
+        dentista_id?: number;
+        queixa_principal?: string;
+        diagnostico?: string;
+        odontograma?: string;
+        tratamento_realizado?: string;
+        medicacoes?: string;
+        observacoes?: string;
+        proxima_consulta?: string | null;
+      },
+    ) => api.post(`/pacientes/${pacienteId}/historico`, data),
+    atualizar: (
+      id: number,
+      data: Record<string, string | number | null | undefined>,
+    ) => api.put(`/historico/${id}`, data),
+  },
   usuarios: {
     listar: (params?: { incluir_inativos?: boolean }) =>
       api.get("/usuarios", { params }),

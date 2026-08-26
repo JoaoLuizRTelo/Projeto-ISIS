@@ -85,10 +85,7 @@ function layoutDaHora(total: number) {
   }
 
   const disponivel = ALTURA_HORA - GAP_PILULA;
-  const altura = Math.min(
-    ALTURA_PILULA_MAX,
-    disponivel / bandas - GAP_PILULA,
-  );
+  const altura = Math.min(ALTURA_PILULA_MAX, disponivel / bandas - GAP_PILULA);
 
   return {
     visiveis,
@@ -254,7 +251,17 @@ export default function AgendamentosPage() {
     data_agendamento: hoje(),
     hora_agendamento: "",
     tipo_consulta: "Consulta",
+    dentista_id: "",
   });
+  const [dentistas, setDentistas] = useState<
+    Array<{ id: number; nome: string }>
+  >([]);
+  const [catalogo, setCatalogo] = useState<
+    Array<{ id: number; nome: string; valor_padrao: number }>
+  >([]);
+  const [procedimentosSelecionados, setProcedimentosSelecionados] = useState<
+    number[]
+  >([]);
   const [pacienteBusca, setPacienteBusca] = useState("");
   const [pacienteSelecionado, setPacienteSelecionado] =
     useState<PacienteOpcao | null>(null);
@@ -295,12 +302,9 @@ export default function AgendamentosPage() {
   const [atualizandoStatus, setAtualizandoStatus] = useState(false);
 
   // Modal de cancelamento
-  const [modalCancelamentoAberto, setModalCancelamentoAberto] =
-    useState(false);
+  const [modalCancelamentoAberto, setModalCancelamentoAberto] = useState(false);
   const [motivoCancelamento, setMotivoCancelamento] = useState("");
-  const [erroCancelamento, setErroCancelamento] = useState<string | null>(
-    null,
-  );
+  const [erroCancelamento, setErroCancelamento] = useState<string | null>(null);
 
   const pacienteBuscaDebounced = useDebounce(pacienteBusca);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -323,7 +327,10 @@ export default function AgendamentosPage() {
   useEffect(() => {
     if (!seletorAberto) return;
     const onClique = (e: MouseEvent) => {
-      if (seletorRef.current && !seletorRef.current.contains(e.target as Node)) {
+      if (
+        seletorRef.current &&
+        !seletorRef.current.contains(e.target as Node)
+      ) {
         setSeletorAberto(false);
       }
     };
@@ -483,7 +490,9 @@ export default function AgendamentosPage() {
       hora_agendamento:
         hora !== undefined ? `${String(hora).padStart(2, "0")}:00` : "",
       tipo_consulta: "Consulta",
+      dentista_id: "",
     });
+    setProcedimentosSelecionados([]);
     setPacienteBusca("");
     setPacienteSelecionado(null);
     setPacienteOpcoes([]);
@@ -703,16 +712,30 @@ export default function AgendamentosPage() {
       return;
     }
 
+    // Antes o agendamento era sempre gravado no nome de quem estava logado —
+    // uma secretária acabava registrada como dentista da consulta.
+    const dentistaId = Number(formData.dentista_id) || usuario.id;
+
     setSalvando(true);
     setErroModal(null);
     try {
-      await odontoledgerApi.agendamentos.criar({
+      const resp = await odontoledgerApi.agendamentos.criar({
         paciente_id: pacienteSelecionado.id,
-        dentista_id: usuario.id,
+        dentista_id: dentistaId,
         data_agendamento: formData.data_agendamento,
         hora_agendamento: formData.hora_agendamento,
         tipo_consulta: formData.tipo_consulta,
       });
+
+      const novoId = resp.data?.agendamento?.id;
+      if (novoId && procedimentosSelecionados.length > 0) {
+        // Valor de cada item fica em branco: o backend usa o preço de tabela.
+        await odontoledgerApi.procedimentos.definirDoAgendamento(
+          novoId,
+          procedimentosSelecionados.map((id) => ({ procedimento_id: id })),
+        );
+      }
+      setProcedimentosSelecionados([]);
       setSucessoMsg("Agendamento criado com sucesso!");
       fetchAgendamentos();
       setTimeout(() => {
@@ -732,6 +755,18 @@ export default function AgendamentosPage() {
       setSalvando(false);
     }
   }
+
+  // Dentistas e catálogo de procedimentos: listas estáveis, carregadas uma vez.
+  useEffect(() => {
+    odontoledgerApi.usuarios
+      .listarDentistas()
+      .then((r) => setDentistas(r.data.dentistas ?? []))
+      .catch(() => setDentistas([]));
+    odontoledgerApi.procedimentos
+      .listar()
+      .then((r) => setCatalogo(r.data.procedimentos ?? []))
+      .catch(() => setCatalogo([]));
+  }, []);
 
   // Relógio de baixa frequência: alimenta a linha do "agora"
   const [agora, setAgora] = useState(() => new Date());
@@ -1243,7 +1278,8 @@ export default function AgendamentosPage() {
                                         style={{
                                           top: `${GAP_PILULA + faixa.visiveis * faixa.passo}px`,
                                           height: `${faixa.altura}px`,
-                                          backgroundColor: "rgba(46,52,64,0.05)",
+                                          backgroundColor:
+                                            "rgba(46,52,64,0.05)",
                                           color: COR.bruma,
                                         }}
                                       >
@@ -2179,6 +2215,91 @@ export default function AgendamentosPage() {
                   ))}
                 </select>
               </div>
+
+              {/* Dentista responsável */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Dentista responsável
+                </label>
+                <select
+                  value={formData.dentista_id}
+                  onChange={(e) =>
+                    setFormData((f) => ({ ...f, dentista_id: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">
+                    {usuario ? `${usuario.nome} (você)` : "Selecione"}
+                  </option>
+                  {dentistas
+                    .filter((d) => d.id !== usuario?.id)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* Procedimentos da consulta — passo 4 da Fig. 3 do TCC */}
+              {catalogo.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Procedimentos previstos
+                    <span className="ml-1 font-normal text-slate-400">
+                      (opcional)
+                    </span>
+                  </label>
+                  <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-300 divide-y divide-slate-100">
+                    {catalogo.map((proc) => {
+                      const marcado = procedimentosSelecionados.includes(
+                        proc.id,
+                      );
+                      return (
+                        <label
+                          key={proc.id}
+                          className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() =>
+                              setProcedimentosSelecionados((atual) =>
+                                marcado
+                                  ? atual.filter((id) => id !== proc.id)
+                                  : [...atual, proc.id],
+                              )
+                            }
+                            className="rounded border-slate-300"
+                          />
+                          <span className="flex-1 text-slate-700">
+                            {proc.nome}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {proc.valor_padrao.toLocaleString("pt-BR", {
+                              style: "currency",
+                              currency: "BRL",
+                            })}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {procedimentosSelecionados.length > 0 && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {procedimentosSelecionados.length} selecionado(s) ·
+                      estimativa{" "}
+                      {catalogo
+                        .filter((p) => procedimentosSelecionados.includes(p.id))
+                        .reduce((soma, p) => soma + Number(p.valor_padrao), 0)
+                        .toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Mensagens */}
               {erroModal && (

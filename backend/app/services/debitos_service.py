@@ -21,9 +21,10 @@ def list_all_debitos(dsn: str, page: int = 1, limit: int = 50) -> Dict[str, Any]
 
         cur.execute(
             """
-            SELECT d.*, p.nome as paciente_nome
+            SELECT d.*, p.nome as paciente_nome, proc.nome as procedimento_nome
             FROM debitos d
             LEFT JOIN pacientes p ON p.id = d.paciente_id
+            LEFT JOIN procedimentos proc ON proc.id = d.procedimento_id
             ORDER BY d.data_vencimento DESC
             LIMIT %s OFFSET %s
             """,
@@ -41,9 +42,10 @@ def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute(
             """
-            SELECT d.*, u.nome as criado_por_nome
+            SELECT d.*, u.nome as criado_por_nome, proc.nome as procedimento_nome
             FROM debitos d
             LEFT JOIN usuarios u ON u.id = d.criado_por
+            LEFT JOIN procedimentos proc ON proc.id = d.procedimento_id
             WHERE d.paciente_id = %s
             ORDER BY d.data_vencimento DESC
             """,
@@ -57,25 +59,61 @@ def list_debitos_por_paciente(dsn: str, paciente_id: int) -> Dict[str, List[dict
 def create_debito(
     dsn: str, dados: Dict[str, Any], usuario_id: int | None
 ) -> Dict[str, Any]:
-    required = ["paciente_id", "descricao", "valor_total", "data_vencimento"]
-    if not all(field in dados for field in required):
+    """Registra um débito, opcionalmente ligado a um procedimento do catálogo.
+
+    Com `procedimento_id`, a descrição e o valor podem ser omitidos: valem o
+    nome e o `valor_padrao` do catálogo (método `associarProcedimento` da
+    Fig. 4 do TCC).
+    """
+    if "paciente_id" not in dados or "data_vencimento" not in dados:
         raise ValidationError("Campos obrigatórios faltando")
+
+    procedimento_id = dados.get("procedimento_id")
+    descricao = str(dados.get("descricao", "")).strip()
+    valor_total = dados.get("valor_total")
 
     with get_connection(dsn) as conn:
         cur = conn.cursor()
+
+        if procedimento_id is not None:
+            cur.execute(
+                "SELECT nome, valor_padrao, ativo FROM procedimentos WHERE id = %s",
+                (procedimento_id,),
+            )
+            procedimento = cur.fetchone()
+            if not procedimento:
+                raise ValidationError("Procedimento não encontrado no catálogo")
+            if not procedimento[2]:
+                raise ValidationError("Este procedimento está inativo")
+
+            # O catálogo preenche o que a requisição não trouxe; um valor
+            # explícito continua vencendo (desconto, pacote, reajuste).
+            descricao = descricao or procedimento[0]
+            if valor_total is None:
+                valor_total = procedimento[1]
+
+        if not descricao:
+            raise ValidationError("Informe a descrição ou um procedimento")
+        if valor_total is None:
+            raise ValidationError("Informe o valor do débito")
+        if float(valor_total) <= 0:
+            raise ValidationError("O valor do débito deve ser maior que zero")
+
         cur.execute(
             """
-            INSERT INTO debitos (paciente_id, descricao, valor_total, saldo_devedor, data_vencimento, criado_por)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO debitos (paciente_id, descricao, valor_total, saldo_devedor,
+                                 data_vencimento, criado_por, procedimento_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             RETURNING id, valor_total, data_vencimento
             """,
             (
                 dados["paciente_id"],
-                dados["descricao"],
-                dados["valor_total"],
-                dados["valor_total"],
+                descricao,
+                valor_total,
+                valor_total,
                 dados["data_vencimento"],
                 usuario_id,
+                procedimento_id,
             ),
         )
         debito = cur.fetchone()
@@ -93,7 +131,7 @@ def create_debito(
             notificacoes_service.TIPO_DEBITO_CRIADO,
             f"Novo débito de {notificacoes_service.formatar_moeda(debito[1])} — {paciente_nome}",
             (
-                f"{dados['descricao']} · vencimento em "
+                f"{descricao} · vencimento em "
                 f"{notificacoes_service.formatar_data(debito[2])}."
             ),
             notificacoes_service.PRIORIDADE_NORMAL,
@@ -113,7 +151,14 @@ def create_debito(
 
 
 def update_debito(dsn: str, debito_id: int, dados: Dict[str, Any]) -> Dict[str, Any]:
-    allowed = {"descricao", "valor_total", "saldo_devedor", "data_vencimento", "status"}
+    allowed = {
+        "descricao",
+        "valor_total",
+        "saldo_devedor",
+        "data_vencimento",
+        "status",
+        "procedimento_id",
+    }
     campos = [k for k in dados if k in allowed and dados[k] is not None]
     if not campos:
         raise ValidationError("Nenhum campo válido para atualizar")

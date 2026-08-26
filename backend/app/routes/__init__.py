@@ -8,10 +8,12 @@ from . import (
     dashboard,
     debitos,
     health,
+    historico,
     notificacoes,
     pagamentos,
     pacientes,
     parcelamentos,
+    procedimentos,
     usuarios,
 )
 
@@ -24,6 +26,8 @@ BLUEPRINTS = [
     debitos.bp,
     pagamentos.bp,
     parcelamentos.bp,
+    procedimentos.bp,
+    historico.bp,
     dashboard.bp,
     notificacoes.bp,
     health.bp,
