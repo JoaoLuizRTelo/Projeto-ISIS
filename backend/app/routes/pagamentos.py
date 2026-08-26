@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from ..services import pagamentos_service
-from ..utils.auth import require_token
+from ..utils.auth import PERFIS_FINANCEIRO, require_role, require_token
 
 bp = Blueprint("pagamentos", __name__, url_prefix="/api/pagamentos")
 
@@ -19,7 +19,7 @@ def listar_formas_pagamento():
 
 
 @bp.route("", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def registrar_pagamento():
     dados = request.get_json() or {}
     resultado = pagamentos_service.registrar_pagamento(

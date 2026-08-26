@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { odontoledgerApi } from "@/lib/api";
+import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -58,6 +59,7 @@ const novoVazio = (): NovoDebito => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function GestaoDebitosPage() {
+  const { podeFinanceiro } = usePermissoes();
   const [debitos, setDebitos] = useState<Debito[]>([]);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [loading, setLoading] = useState(true);
@@ -186,145 +188,157 @@ export default function GestaoDebitosPage() {
           </div>
         )}
 
-        {/* ── Card Formulário ── */}
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden"
-        >
-          {/* Cabeçalho do card */}
-          <div className="bg-linear-to-r from-indigo-600 to-indigo-500 px-6 py-4">
-            <h2 className="text-white font-semibold text-base">Novo Débito</h2>
-            <p className="text-indigo-200 text-xs mt-0.5">
-              Preencha os dados para registrar um débito.
-            </p>
+        {!podeFinanceiro && (
+          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
+            Seu perfil tem acesso somente de leitura ao financeiro. Registrar e
+            baixar valores é atribuição da secretaria ou do administrador.
           </div>
+        )}
 
-          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {/* Paciente — busca com autocomplete */}
-            <div className="sm:col-span-2 relative">
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                Paciente <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Digite o nome do paciente..."
-                value={buscaPaciente}
-                onChange={(e) => {
-                  setBuscaPaciente(e.target.value);
-                  setForm((prev) => ({ ...prev, paciente_id: "" }));
-                }}
-                required={!form.paciente_id}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
-              />
-              {/* Dropdown de sugestões */}
-              {pacientesFiltrados.length > 0 && !form.paciente_id && (
-                <ul className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
-                  {pacientesFiltrados.slice(0, 8).map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        onClick={() => selecionarPaciente(p)}
-                        className="w-full text-left px-4 py-2.5 text-sm hover:bg-indigo-50 hover:text-indigo-700 transition-colors first:rounded-t-xl last:rounded-b-xl"
-                      >
-                        {p.nome}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {form.paciente_id && (
-                <p className="text-xs text-indigo-600 mt-1 font-medium">
-                  ✓ Paciente selecionado
-                </p>
-              )}
+        {/* ── Card Formulário ── */}
+        {podeFinanceiro && (
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden"
+          >
+            {/* Cabeçalho do card */}
+            <div className="bg-linear-to-r from-indigo-600 to-indigo-500 px-6 py-4">
+              <h2 className="text-white font-semibold text-base">
+                Novo Débito
+              </h2>
+              <p className="text-indigo-200 text-xs mt-0.5">
+                Preencha os dados para registrar um débito.
+              </p>
             </div>
 
-            {/* Descrição / Procedimento */}
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                Procedimento / Descrição <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: Limpeza, Extração, Ortodontia..."
-                value={form.descricao}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, descricao: e.target.value }))
-                }
-                required
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
-              />
-            </div>
-
-            {/* Valor */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                Valor do Débito (R$) <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
-                  R$
-                </span>
+            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {/* Paciente — busca com autocomplete */}
+              <div className="sm:col-span-2 relative">
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                  Paciente <span className="text-red-500">*</span>
+                </label>
                 <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0,00"
-                  value={form.valor_total}
+                  type="text"
+                  placeholder="Digite o nome do paciente..."
+                  value={buscaPaciente}
+                  onChange={(e) => {
+                    setBuscaPaciente(e.target.value);
+                    setForm((prev) => ({ ...prev, paciente_id: "" }));
+                  }}
+                  required={!form.paciente_id}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                />
+                {/* Dropdown de sugestões */}
+                {pacientesFiltrados.length > 0 && !form.paciente_id && (
+                  <ul className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                    {pacientesFiltrados.slice(0, 8).map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          onClick={() => selecionarPaciente(p)}
+                          className="w-full text-left px-4 py-2.5 text-sm hover:bg-indigo-50 hover:text-indigo-700 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                        >
+                          {p.nome}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {form.paciente_id && (
+                  <p className="text-xs text-indigo-600 mt-1 font-medium">
+                    ✓ Paciente selecionado
+                  </p>
+                )}
+              </div>
+
+              {/* Descrição / Procedimento */}
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                  Procedimento / Descrição{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Limpeza, Extração, Ortodontia..."
+                  value={form.descricao}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, descricao: e.target.value }))
+                  }
+                  required
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                />
+              </div>
+
+              {/* Valor */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                  Valor do Débito (R$) <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
+                    R$
+                  </span>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="0,00"
+                    value={form.valor_total}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        valor_total: e.target.value,
+                      }))
+                    }
+                    required
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  />
+                </div>
+              </div>
+
+              {/* Data de vencimento */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+                  Data de Vencimento <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={form.data_vencimento}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
-                      valor_total: e.target.value,
+                      data_vencimento: e.target.value,
                     }))
                   }
                   required
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
                 />
               </div>
             </div>
 
-            {/* Data de vencimento */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                Data de Vencimento <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={form.data_vencimento}
-                onChange={(e) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    data_vencimento: e.target.value,
-                  }))
-                }
-                required
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
-              />
+            {/* Rodapé do card */}
+            <div className="border-t border-slate-100 px-6 py-4 flex justify-end gap-3 bg-slate-50">
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(novoVazio());
+                  setBuscaPaciente("");
+                  setErro(null);
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Limpar
+              </button>
+              <button
+                type="submit"
+                disabled={salvando}
+                className="px-5 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+              >
+                {salvando ? "Salvando..." : "Registrar Débito"}
+              </button>
             </div>
-          </div>
-
-          {/* Rodapé do card */}
-          <div className="border-t border-slate-100 px-6 py-4 flex justify-end gap-3 bg-slate-50">
-            <button
-              type="button"
-              onClick={() => {
-                setForm(novoVazio());
-                setBuscaPaciente("");
-                setErro(null);
-              }}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-100 transition-colors"
-            >
-              Limpar
-            </button>
-            <button
-              type="submit"
-              disabled={salvando}
-              className="px-5 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-            >
-              {salvando ? "Salvando..." : "Registrar Débito"}
-            </button>
-          </div>
-        </form>
+          </form>
+        )}
 
         {/* ── Resumo ── */}
         {!loading && totalEmAberto > 0 && (

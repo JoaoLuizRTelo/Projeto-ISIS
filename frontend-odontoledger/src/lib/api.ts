@@ -33,6 +33,39 @@ export const odontoledgerApi = {
   auth: {
     login: (data: { email: string; senha: string }) =>
       api.post("/auth/login", data),
+    alterarSenha: (data: { senha_atual: string; nova_senha: string }) =>
+      api.post("/auth/alterar-senha", data),
+  },
+  notificacoes: {
+    listar: (params?: { nao_lidas?: boolean; limit?: number }) =>
+      api.get("/notificacoes", { params }),
+    contagem: () => api.get("/notificacoes/contagem"),
+    marcarComoLida: (id: number) => api.patch(`/notificacoes/${id}/lida`),
+    marcarTodasComoLidas: () => api.patch("/notificacoes/lidas"),
+    rotinaDiaria: () => api.post("/notificacoes/rotina-diaria"),
+  },
+  usuarios: {
+    listar: (params?: { incluir_inativos?: boolean }) =>
+      api.get("/usuarios", { params }),
+    listarDentistas: () => api.get("/usuarios/dentistas"),
+    buscar: (id: number) => api.get(`/usuarios/${id}`),
+    criar: (data: {
+      nome: string;
+      email: string;
+      senha: string;
+      tipo_usuario: string;
+    }) => api.post("/usuarios", data),
+    atualizar: (
+      id: number,
+      data: {
+        nome?: string;
+        email?: string;
+        senha?: string;
+        tipo_usuario?: string;
+        ativo?: boolean;
+      },
+    ) => api.put(`/usuarios/${id}`, data),
+    desativar: (id: number) => api.delete(`/usuarios/${id}`),
   },
   dashboard: {
     indicadoresHoje: () => api.get("/dashboard/hoje"),

@@ -12,11 +12,13 @@ from . import (
     pagamentos,
     pacientes,
     parcelamentos,
+    usuarios,
 )
 
 
 BLUEPRINTS = [
     auth.bp,
+    usuarios.bp,
     pacientes.bp,
     agendamentos.bp,
     debitos.bp,

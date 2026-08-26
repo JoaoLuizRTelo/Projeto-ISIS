@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from ..services import parcelamentos_service
-from ..utils.auth import require_token
+from ..utils.auth import PERFIS_FINANCEIRO, require_role, require_token
 
 bp = Blueprint("parcelamentos", __name__, url_prefix="/api/parcelamentos")
 
@@ -35,7 +35,7 @@ def buscar_parcelamento(parcelamento_id: int):
 
 
 @bp.route("", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def criar_parcelamento():
     """Cria um novo parcelamento."""
     dados = request.get_json() or {}
@@ -48,7 +48,7 @@ def criar_parcelamento():
 
 
 @bp.route("/<int:parcelamento_id>", methods=["PUT"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def atualizar_parcelamento(parcelamento_id: int):
     """Atualiza dados de um parcelamento."""
     dados = request.get_json() or {}
@@ -61,7 +61,7 @@ def atualizar_parcelamento(parcelamento_id: int):
 
 
 @bp.route("/<int:parcelamento_id>/quitar", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def quitar_parcelamento(parcelamento_id: int):
     """Quita todas as parcelas pendentes de um parcelamento."""
     dados = request.get_json() or {}
@@ -75,7 +75,7 @@ def quitar_parcelamento(parcelamento_id: int):
 
 
 @bp.route("/<int:parcelamento_id>/cancelar", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def cancelar_parcelamento(parcelamento_id: int):
     """Cancela um parcelamento."""
     resultado = parcelamentos_service.cancelar_parcelamento(
@@ -87,7 +87,7 @@ def cancelar_parcelamento(parcelamento_id: int):
 
 
 @bp.route("/parcela/<int:parcela_id>/pagar", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def pagar_parcela(parcela_id: int):
     """Registra o pagamento de uma parcela."""
     dados = request.get_json() or {}
@@ -113,7 +113,7 @@ def listar_parcelas_proximas():
 
 
 @bp.route("/atualizar-vencidas", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def atualizar_parcelas_vencidas():
     """Atualiza o status de parcelas vencidas."""
     resultado = parcelamentos_service.atualizar_parcelas_vencidas(

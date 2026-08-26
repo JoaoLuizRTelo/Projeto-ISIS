@@ -9,6 +9,16 @@ from psycopg2.extras import RealDictCursor
 from ..db import get_connection
 from ..errors import ConflictError, ValidationError
 from ..utils.serializers import serialize_record
+from . import notificacoes_service
+
+
+def _formatar_hora(valor: Any) -> str:
+    """HH:MM, aceitando time ou string."""
+    if valor is None:
+        return "—"
+    if isinstance(valor, str):
+        return valor[:5]
+    return valor.strftime("%H:%M")
 
 
 def _serialize_agendamento(agendamento: dict) -> dict:
@@ -71,7 +81,9 @@ def list_agendamentos(dsn: str, filtros: Dict[str, Any]) -> Dict[str, List[dict]
     return serialize_record({"agendamentos": agendamentos_serializados})
 
 
-def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
+def create_agendamento(
+    dsn: str, dados: Dict[str, Any], usuario_id: int | None = None
+) -> Dict[str, Any]:
     required = ["paciente_id", "dentista_id", "data_agendamento", "hora_agendamento"]
     if not all(field in dados for field in required):
         raise ValidationError("Campos obrigatórios faltando")
@@ -96,6 +108,28 @@ def create_agendamento(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
             agendamento = cur.fetchone()
         except psycopg2.errors.UniqueViolation as exc:
             raise ConflictError("Horário já agendado para este dentista") from exc
+
+        # Avisa o dentista da nova consulta (a menos que ele mesmo a tenha criado).
+        dentista_id = int(dados["dentista_id"])
+        if dentista_id != usuario_id:
+            cur.execute(
+                "SELECT nome FROM pacientes WHERE id = %s", (dados["paciente_id"],)
+            )
+            paciente = cur.fetchone()
+            paciente_nome = paciente[0] if paciente else "Paciente"
+
+            notificacoes_service.criar_notificacao(
+                cur,
+                dentista_id,
+                notificacoes_service.TIPO_AGENDAMENTO_CRIADO,
+                f"Nova consulta agendada — {paciente_nome}",
+                (
+                    f"{dados.get('tipo_consulta', 'Consulta')} em "
+                    f"{notificacoes_service.formatar_data(agendamento[1])} às "
+                    f"{_formatar_hora(agendamento[2])}."
+                ),
+                notificacoes_service.PRIORIDADE_NORMAL,
+            )
 
     return {
         "mensagem": "Agendamento criado com sucesso",
@@ -165,29 +199,68 @@ def update_agendamento(
 
 
 def cancel_agendamento(
-    dsn: str, agendamento_id: int, motivo_cancelamento: str = ""
+    dsn: str,
+    agendamento_id: int,
+    motivo_cancelamento: str = "",
+    usuario_id: int | None = None,
 ) -> Dict[str, Any]:
     """Cancela um agendamento."""
     if not motivo_cancelamento:
         raise ValidationError("Informe o motivo do cancelamento")
 
     with get_connection(dsn) as conn:
-        cur = conn.cursor()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
 
         cur.execute(
-            "SELECT id, status FROM agendamentos WHERE id = %s", (agendamento_id,)
+            """
+            SELECT a.id, a.status, a.dentista_id, a.data_agendamento,
+                   a.hora_agendamento, p.nome AS paciente_nome
+            FROM agendamentos a
+            JOIN pacientes p ON p.id = a.paciente_id
+            WHERE a.id = %s
+            """,
+            (agendamento_id,),
         )
         agendamento = cur.fetchone()
 
         if not agendamento:
             raise ValidationError("Agendamento não encontrado")
 
-        if agendamento[1] == "cancelado":
+        if agendamento["status"] == "cancelado":
             raise ValidationError("Agendamento já está cancelado")
 
         cur.execute(
             "UPDATE agendamentos SET status = 'cancelado', motivo_cancelamento = %s WHERE id = %s",
             (motivo_cancelamento, agendamento_id),
+        )
+
+        titulo = f"Consulta cancelada — {agendamento['paciente_nome']}"
+        mensagem = (
+            f"{notificacoes_service.formatar_data(agendamento['data_agendamento'])} às "
+            f"{_formatar_hora(agendamento['hora_agendamento'])}. "
+            f"Motivo: {motivo_cancelamento}"
+        )
+
+        # O dentista da consulta precisa saber; a recepção também, para
+        # reaproveitar o horário.
+        if agendamento["dentista_id"] != usuario_id:
+            notificacoes_service.criar_notificacao(
+                cur,
+                agendamento["dentista_id"],
+                notificacoes_service.TIPO_AGENDAMENTO_CANCELADO,
+                titulo,
+                mensagem,
+                notificacoes_service.PRIORIDADE_ALTA,
+            )
+
+        notificacoes_service.criar_notificacao_para_perfis(
+            cur,
+            ("admin", "secretaria"),
+            notificacoes_service.TIPO_AGENDAMENTO_CANCELADO,
+            titulo,
+            mensagem,
+            notificacoes_service.PRIORIDADE_ALTA,
+            excluir_usuario_id=usuario_id,
         )
 
     return {"mensagem": "Agendamento cancelado com sucesso"}

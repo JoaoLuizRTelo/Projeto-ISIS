@@ -7,6 +7,7 @@ from psycopg2.extras import RealDictCursor
 from ..db import get_connection
 from ..errors import ValidationError
 from ..utils.serializers import serialize_record
+from . import notificacoes_service
 
 
 def list_all_debitos(dsn: str, page: int = 1, limit: int = 50) -> Dict[str, Any]:
@@ -78,6 +79,26 @@ def create_debito(
             ),
         )
         debito = cur.fetchone()
+
+        # Passo 8 da Fig. 3: notificar a equipe do débito recém-registrado.
+        cur.execute(
+            "SELECT nome FROM pacientes WHERE id = %s", (dados["paciente_id"],)
+        )
+        paciente = cur.fetchone()
+        paciente_nome = paciente[0] if paciente else f"paciente #{dados['paciente_id']}"
+
+        notificacoes_service.criar_notificacao_para_perfis(
+            cur,
+            notificacoes_service.PERFIS_FINANCEIRO,
+            notificacoes_service.TIPO_DEBITO_CRIADO,
+            f"Novo débito de {notificacoes_service.formatar_moeda(debito[1])} — {paciente_nome}",
+            (
+                f"{dados['descricao']} · vencimento em "
+                f"{notificacoes_service.formatar_data(debito[2])}."
+            ),
+            notificacoes_service.PRIORIDADE_NORMAL,
+            excluir_usuario_id=usuario_id,
+        )
 
     return {
         "mensagem": "Débito criado com sucesso",

@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from ..services import debitos_service
-from ..utils.auth import require_token
+from ..utils.auth import PERFIS_FINANCEIRO, require_role, require_token
 
 bp = Blueprint("debitos", __name__, url_prefix="/api/debitos")
 
@@ -29,7 +29,7 @@ def listar_debitos_paciente(paciente_id: int):
 
 
 @bp.route("", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def criar_debito():
     dados = request.get_json() or {}
     resultado = debitos_service.create_debito(
@@ -41,7 +41,7 @@ def criar_debito():
 
 
 @bp.route("/<int:debito_id>", methods=["PUT"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def atualizar_debito(debito_id: int):
     dados = request.get_json() or {}
     resultado = debitos_service.update_debito(
@@ -51,7 +51,7 @@ def atualizar_debito(debito_id: int):
 
 
 @bp.route("/<int:debito_id>/pagamento", methods=["POST"])
-@require_token
+@require_role(*PERFIS_FINANCEIRO)
 def registrar_pagamento(debito_id: int):
     dados = request.get_json() or {}
     valor_pago = dados.get("valor_pago")
