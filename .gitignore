@@ -1,0 +1,12 @@
+# Backend (Python/Flask)
+backend/.env
+backend/logs/
+__pycache__/
+*.pyc
+backend/venv/
+backend/*.egg-info/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/

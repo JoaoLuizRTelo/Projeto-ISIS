@@ -41,6 +41,11 @@ class AuthError(APIError):
     error_code = "auth_error"
 
 
+class ForbiddenError(APIError):
+    status_code = 403
+    error_code = "forbidden"
+
+
 class NotFoundError(APIError):
     status_code = 404
     error_code = "not_found"

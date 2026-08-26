@@ -9,6 +9,7 @@ from psycopg2.extras import RealDictCursor
 from ..db import get_connection
 from ..errors import NotFoundError, ValidationError
 from ..utils.serializers import serialize_record
+from . import notificacoes_service
 
 
 def listar_parcelamentos(
@@ -480,10 +481,15 @@ def atualizar_parcelamento(
     }
 
 
-def atualizar_parcelas_vencidas(dsn: str) -> Dict[str, int]:
-    """Atualiza o status de parcelas vencidas. Executar diariamente."""
+def atualizar_parcelas_vencidas(dsn: str, dias_aviso: int = 3) -> Dict[str, int]:
+    """Atualiza o status de parcelas vencidas. Executar diariamente.
+
+    Além da mudança de status, gera as notificações internas de cobrança:
+    uma por parcela que acabou de vencer e uma por parcela que vence nos
+    próximos `dias_aviso` dias. Idempotente — rodar duas vezes não duplica.
+    """
     with get_connection(dsn) as conn:
-        cur = conn.cursor()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
 
         # Atualiza parcelas vencidas
         cur.execute(
@@ -502,17 +508,94 @@ def atualizar_parcelas_vencidas(dsn: str) -> Dict[str, int]:
             SET status = 'inadimplente'
             WHERE status = 'ativo'
             AND EXISTS (
-                SELECT 1 FROM parcelas pa 
+                SELECT 1 FROM parcelas pa
                 WHERE pa.parcelamento_id = p.id AND pa.status = 'vencido'
             )
             """
         )
         parcelamentos_atualizados = cur.rowcount
 
+        notificacoes_criadas = _notificar_parcelas(cur, dias_aviso)
+
     return {
         "parcelas_atualizadas": parcelas_atualizadas,
         "parcelamentos_atualizados": parcelamentos_atualizados,
+        "notificacoes_criadas": notificacoes_criadas,
     }
+
+
+def _notificar_parcelas(cur, dias_aviso: int) -> int:
+    """Gera as notificações de parcela vencida e de parcela a vencer.
+
+    Roda na mesma transação da atualização de status, com o cursor recebido.
+    """
+    total = 0
+
+    # Parcelas vencidas — prioridade urgente, notificação única por parcela.
+    cur.execute(
+        """
+        SELECT pa.id, pa.numero_parcela, pa.valor, pa.data_vencimento,
+               p.quantidade_parcelas, pac.nome AS paciente_nome,
+               CURRENT_DATE - pa.data_vencimento AS dias_atraso
+        FROM parcelas pa
+        JOIN parcelamentos p ON p.id = pa.parcelamento_id
+        JOIN pacientes pac ON pac.id = p.paciente_id
+        WHERE pa.status = 'vencido'
+        ORDER BY pa.data_vencimento
+        """
+    )
+    for parcela in cur.fetchall():
+        titulo = (
+            f"Parcela {parcela['numero_parcela']}/{parcela['quantidade_parcelas']} "
+            f"vencida — {parcela['paciente_nome']}"
+        )
+        mensagem = (
+            f"{notificacoes_service.formatar_moeda(parcela['valor'])} em atraso há "
+            f"{parcela['dias_atraso']} dia(s) "
+            f"(venceu em {notificacoes_service.formatar_data(parcela['data_vencimento'])})."
+        )
+        total += notificacoes_service.notificar_perfis_sem_duplicar(
+            cur,
+            notificacoes_service.PERFIS_FINANCEIRO,
+            notificacoes_service.TIPO_PARCELA_VENCIDA,
+            titulo,
+            mensagem,
+            notificacoes_service.PRIORIDADE_URGENTE,
+        )
+
+    # Parcelas a vencer — aviso preventivo, um por parcela.
+    cur.execute(
+        """
+        SELECT pa.id, pa.numero_parcela, pa.valor, pa.data_vencimento,
+               p.quantidade_parcelas, pac.nome AS paciente_nome
+        FROM parcelas pa
+        JOIN parcelamentos p ON p.id = pa.parcelamento_id
+        JOIN pacientes pac ON pac.id = p.paciente_id
+        WHERE pa.status = 'pendente'
+          AND pa.data_vencimento BETWEEN CURRENT_DATE AND CURRENT_DATE + %s
+        ORDER BY pa.data_vencimento
+        """,
+        (dias_aviso,),
+    )
+    for parcela in cur.fetchall():
+        titulo = (
+            f"Parcela {parcela['numero_parcela']}/{parcela['quantidade_parcelas']} "
+            f"a vencer — {parcela['paciente_nome']}"
+        )
+        mensagem = (
+            f"{notificacoes_service.formatar_moeda(parcela['valor'])} vence em "
+            f"{notificacoes_service.formatar_data(parcela['data_vencimento'])}."
+        )
+        total += notificacoes_service.notificar_perfis_sem_duplicar(
+            cur,
+            notificacoes_service.PERFIS_FINANCEIRO,
+            notificacoes_service.TIPO_PARCELA_A_VENCER,
+            titulo,
+            mensagem,
+            notificacoes_service.PRIORIDADE_ALTA,
+        )
+
+    return total
 
 
 def listar_parcelas_proximas(dsn: str, dias: int = 7) -> Dict[str, List[dict]]:

@@ -33,6 +33,103 @@ export const odontoledgerApi = {
   auth: {
     login: (data: { email: string; senha: string }) =>
       api.post("/auth/login", data),
+    alterarSenha: (data: { senha_atual: string; nova_senha: string }) =>
+      api.post("/auth/alterar-senha", data),
+  },
+  notificacoes: {
+    listar: (params?: { nao_lidas?: boolean; limit?: number }) =>
+      api.get("/notificacoes", { params }),
+    contagem: () => api.get("/notificacoes/contagem"),
+    marcarComoLida: (id: number) => api.patch(`/notificacoes/${id}/lida`),
+    marcarTodasComoLidas: () => api.patch("/notificacoes/lidas"),
+    rotinaDiaria: () => api.post("/notificacoes/rotina-diaria"),
+  },
+  procedimentos: {
+    listar: (params?: { incluir_inativos?: boolean }) =>
+      api.get("/procedimentos", { params }),
+    buscar: (id: number) => api.get(`/procedimentos/${id}`),
+    criar: (data: {
+      nome: string;
+      descricao?: string;
+      valor_padrao: number | string;
+      tempo_estimado_minutos?: number | null;
+    }) => api.post("/procedimentos", data),
+    atualizar: (
+      id: number,
+      data: {
+        nome?: string;
+        descricao?: string;
+        valor_padrao?: number | string;
+        tempo_estimado_minutos?: number | null;
+        ativo?: boolean;
+      },
+    ) => api.put(`/procedimentos/${id}`, data),
+    desativar: (id: number) => api.delete(`/procedimentos/${id}`),
+
+    // Procedimentos de um agendamento (passo 4 da Fig. 3 do TCC).
+    listarDoAgendamento: (agendamentoId: number) =>
+      api.get(`/agendamentos/${agendamentoId}/procedimentos`),
+    definirDoAgendamento: (
+      agendamentoId: number,
+      procedimentos: Array<{
+        procedimento_id: number;
+        valor_realizado?: number | string;
+        realizado?: boolean;
+      }>,
+    ) =>
+      api.put(`/agendamentos/${agendamentoId}/procedimentos`, {
+        procedimentos,
+      }),
+    marcarRealizado: (vinculoId: number, realizado: boolean) =>
+      api.patch(`/agendamentos/procedimento/${vinculoId}/realizado`, {
+        realizado,
+      }),
+  },
+  historico: {
+    listarPorPaciente: (pacienteId: number) =>
+      api.get(`/pacientes/${pacienteId}/historico`),
+    buscar: (id: number) => api.get(`/historico/${id}`),
+    criar: (
+      pacienteId: number,
+      data: {
+        data_consulta: string;
+        dentista_id?: number;
+        queixa_principal?: string;
+        diagnostico?: string;
+        odontograma?: string;
+        tratamento_realizado?: string;
+        medicacoes?: string;
+        observacoes?: string;
+        proxima_consulta?: string | null;
+      },
+    ) => api.post(`/pacientes/${pacienteId}/historico`, data),
+    atualizar: (
+      id: number,
+      data: Record<string, string | number | null | undefined>,
+    ) => api.put(`/historico/${id}`, data),
+  },
+  usuarios: {
+    listar: (params?: { incluir_inativos?: boolean }) =>
+      api.get("/usuarios", { params }),
+    listarDentistas: () => api.get("/usuarios/dentistas"),
+    buscar: (id: number) => api.get(`/usuarios/${id}`),
+    criar: (data: {
+      nome: string;
+      email: string;
+      senha: string;
+      tipo_usuario: string;
+    }) => api.post("/usuarios", data),
+    atualizar: (
+      id: number,
+      data: {
+        nome?: string;
+        email?: string;
+        senha?: string;
+        tipo_usuario?: string;
+        ativo?: boolean;
+      },
+    ) => api.put(`/usuarios/${id}`, data),
+    desativar: (id: number) => api.delete(`/usuarios/${id}`),
   },
   dashboard: {
     indicadoresHoje: () => api.get("/dashboard/hoje"),
@@ -50,7 +147,8 @@ export const odontoledgerApi = {
       api.put(`/pacientes/${id}`, data),
   },
   debitos: {
-    listarTodos: () => api.get("/debitos"),
+    listarTodos: (params?: { pagina?: number; limit?: number }) =>
+      api.get("/debitos", { params }),
     listarPorPaciente: (pacienteId: number) =>
       api.get(`/debitos/paciente/${pacienteId}`),
     criar: (data: Record<string, unknown>) => api.post("/debitos", data),
@@ -98,7 +196,10 @@ export const odontoledgerApi = {
         status?: string;
       },
     ) => api.put(`/agendamentos/${id}`, data),
-    cancelar: (id: number) => api.post(`/agendamentos/${id}/cancelar`),
+    cancelar: (id: number, motivoCancelamento?: string) =>
+      api.post(`/agendamentos/${id}/cancelar`, {
+        motivo_cancelamento: motivoCancelamento,
+      }),
     confirmar: (id: number) => api.post(`/agendamentos/${id}/confirmar`),
     realizar: (id: number) => api.post(`/agendamentos/${id}/realizar`),
   },

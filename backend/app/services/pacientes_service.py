@@ -75,9 +75,11 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
 
         cur.execute(
             """
-            SELECT * FROM historico_clinico
-            WHERE paciente_id = %s
-            ORDER BY data_consulta DESC
+            SELECT h.*, u.nome AS dentista_nome
+            FROM historico_clinico h
+            JOIN usuarios u ON u.id = h.dentista_id
+            WHERE h.paciente_id = %s
+            ORDER BY h.data_consulta DESC, h.id DESC
             """,
             (paciente_id,),
         )
@@ -161,6 +163,24 @@ def create_paciente(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+ALLOWED_PACIENTE_FIELDS = {
+    "nome",
+    "cpf",
+    "data_nascimento",
+    "genero",
+    "email",
+    "telefone",
+    "endereco",
+    "cidade",
+    "estado",
+    "cep",
+    "rg",
+    "profissao",
+    "data_primeiro_atendimento",
+    "ativo",
+}
+
+
 def update_paciente(
     dsn: str, paciente_id: int, dados: Dict[str, Any]
 ) -> Dict[str, Any]:
@@ -170,12 +190,12 @@ def update_paciente(
     campos: List[str] = []
     valores: List[Any] = []
     for chave, valor in dados.items():
-        if valor is not None:
+        if chave in ALLOWED_PACIENTE_FIELDS and valor is not None:
             campos.append(f"{chave} = %s")
             valores.append(valor)
 
     if not campos:
-        raise ValidationError("Nenhum campo para atualizar")
+        raise ValidationError("Nenhum campo válido para atualizar")
 
     valores.append(paciente_id)
 

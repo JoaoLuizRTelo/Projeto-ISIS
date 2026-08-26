@@ -3,7 +3,7 @@ from __future__ import annotations
 from flask import Blueprint, current_app, jsonify, request
 
 from ..services import pacientes_service
-from ..utils.auth import require_token
+from ..utils.auth import PERFIS_CLINICA, require_role, require_token
 
 bp = Blueprint("pacientes", __name__, url_prefix="/api/pacientes")
 
@@ -33,7 +33,7 @@ def obter_paciente(paciente_id: int):
 
 
 @bp.route("", methods=["POST"])
-@require_token
+@require_role(*PERFIS_CLINICA)
 def criar_paciente():
     dados = request.get_json() or {}
     resultado = pacientes_service.create_paciente(
@@ -43,7 +43,7 @@ def criar_paciente():
 
 
 @bp.route("/<int:paciente_id>", methods=["PUT"])
-@require_token
+@require_role(*PERFIS_CLINICA)
 def atualizar_paciente(paciente_id: int):
     dados = request.get_json() or {}
     resultado = pacientes_service.update_paciente(

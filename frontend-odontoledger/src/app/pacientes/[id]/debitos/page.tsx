@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { odontoledgerApi } from "@/lib/api";
+import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -65,6 +66,7 @@ const novoDebitoVazio = (): NovoDebito => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function GerenciarDebitosPage() {
+  const { podeFinanceiro } = usePermissoes();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -594,8 +596,9 @@ export default function GerenciarDebitosPage() {
                     </p>
                   </div>
 
-                  {/* Botões — ocultos se já pago/cancelado */}
-                  {d.status !== "pago" &&
+                  {/* Botões — ocultos se já pago/cancelado ou sem permissão */}
+                  {podeFinanceiro &&
+                    d.status !== "pago" &&
                     d.status !== "cancelado" &&
                     (pagandoId === d.id ? (
                       // Formulário inline de pagamento

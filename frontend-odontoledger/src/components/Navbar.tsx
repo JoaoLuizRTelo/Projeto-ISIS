@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuthStore } from "@/store/auth";
+import { useState } from "react";
+import { useAuthStore, usePermissoes, type TipoUsuario } from "@/store/auth";
+import { NotificacoesPanel } from "@/components/NotificacoesPanel";
+import { AlterarSenhaDialog } from "@/components/AlterarSenhaDialog";
 
 // ── Ícones ───────────────────────────────────────────────────────────────────
 
@@ -96,27 +99,6 @@ function IconLogout({ className }: { className?: string }) {
   );
 }
 
-function IconHistory({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M12 8v4l3 2"
-      />
-      <circle cx="12" cy="12" r="9" strokeWidth={1.8} />
-      <circle cx="6" cy="12" r="0.8" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="12" r="0.8" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 function IconInstallments({ className }: { className?: string }) {
   return (
     <svg
@@ -135,9 +117,79 @@ function IconInstallments({ className }: { className?: string }) {
   );
 }
 
+function IconProcedures({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+      />
+    </svg>
+  );
+}
+
+function IconShield({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 3l7 3v5c0 4.4-3 8.5-7 10-4-1.5-7-5.6-7-10V6l7-3z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M12 11.5a1.7 1.7 0 100-3.4 1.7 1.7 0 000 3.4zm0 0v3"
+      />
+    </svg>
+  );
+}
+
+function IconKey({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M15 7a4 4 0 11-3.5 5.9L8 16.4V19H5v-3l6.1-6.1A4 4 0 0115 7z"
+      />
+    </svg>
+  );
+}
+
 // ── Links ─────────────────────────────────────────────────────────────────────
 
-const NAV_ITEMS = [
+type NavItem = {
+  href: string;
+  label: string;
+  Icon: (props: { className?: string }) => React.JSX.Element;
+  exact: boolean;
+  sub: boolean;
+  /** Perfis que enxergam o item. Ausente = todos os autenticados. */
+  perfis?: TipoUsuario[];
+};
+
+const NAV_ITEMS: NavItem[] = [
   {
     href: "/dashboard",
     label: "Dashboard",
@@ -174,11 +226,20 @@ const NAV_ITEMS = [
     sub: false,
   },
   {
-    href: "/historicos",
-    label: "Históricos 🚧",
-    Icon: IconHistory,
-    exact: true,
+    href: "/procedimentos",
+    label: "Procedimentos",
+    Icon: IconProcedures,
+    exact: false,
     sub: false,
+  },
+  {
+    href: "/usuarios",
+    label: "Usuários",
+    Icon: IconShield,
+    exact: false,
+    sub: false,
+    // Requisito não funcional de segurança: gestão de contas só para o admin.
+    perfis: ["admin"],
   },
 ];
 
@@ -186,12 +247,21 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const { usuario, logout } = useAuthStore();
+  const { perfil, rotuloPerfil } = usePermissoes();
   const pathname = usePathname();
+  const [trocaSenhaAberta, setTrocaSenhaAberta] = useState(false);
 
   if (!usuario) return null;
 
   const isActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
+
+  // Esconder o item é conveniência de UI; quem barra de fato é o
+  // `require_role` do backend.
+  const itensVisiveis = NAV_ITEMS.filter(
+    (item) =>
+      !item.perfis || (perfil !== undefined && item.perfis.includes(perfil)),
+  );
 
   return (
     <nav className="group fixed left-0 top-0 h-screen w-16 hover:w-56 transition-all duration-200 ease-in-out bg-white border-r border-slate-200 shadow-md z-50 flex flex-col overflow-hidden">
@@ -208,7 +278,7 @@ export function Navbar() {
 
       {/* Links de navegação */}
       <div className="flex-1 py-3 space-y-0.5 overflow-y-auto overflow-x-hidden">
-        {NAV_ITEMS.map(({ href, label, Icon, exact, sub }) => {
+        {itensVisiveis.map(({ href, label, Icon, exact, sub }) => {
           const active = isActive(href, exact);
           return (
             <Link
@@ -230,6 +300,8 @@ export function Navbar() {
             </Link>
           );
         })}
+
+        <NotificacoesPanel />
       </div>
 
       {/* Usuário + Sair */}
@@ -238,10 +310,29 @@ export function Navbar() {
           <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0 uppercase">
             {usuario.nome.charAt(0)}
           </div>
-          <span className="ml-3 text-xs text-slate-500 whitespace-nowrap truncate opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
-            {usuario.nome}
-          </span>
+          <div className="ml-3 min-w-0 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+            <p className="text-xs text-slate-600 truncate leading-tight">
+              {usuario.nome}
+            </p>
+            {rotuloPerfil && (
+              <p className="text-[10px] text-slate-400 truncate leading-tight">
+                {rotuloPerfil}
+              </p>
+            )}
+          </div>
         </div>
+
+        <button
+          onClick={() => setTrocaSenhaAberta(true)}
+          title="Alterar senha"
+          className="flex items-center h-10 w-full px-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+        >
+          <IconKey className="w-5 h-5 shrink-0 ml-px" />
+          <span className="ml-3 text-sm font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 delay-75">
+            Alterar senha
+          </span>
+        </button>
+
         <button
           onClick={() => {
             logout();
@@ -256,6 +347,11 @@ export function Navbar() {
           </span>
         </button>
       </div>
+
+      <AlterarSenhaDialog
+        aberto={trocaSenhaAberta}
+        onFechar={() => setTrocaSenhaAberta(false)}
+      />
     </nav>
   );
 }

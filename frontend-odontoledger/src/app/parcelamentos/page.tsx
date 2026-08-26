@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { odontoledgerApi } from "@/lib/api";
+import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ const formVazio = (): NovoParcelamento => ({
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function ParcelamentosPage() {
+  const { podeFinanceiro } = usePermissoes();
   const [parcelamentos, setParcelamentos] = useState<Parcelamento[]>([]);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [formasPagamento, setFormasPagamento] = useState<FormaPagamento[]>([]);
@@ -397,12 +399,14 @@ export default function ParcelamentosPage() {
 
         {/* Botão novo parcelamento */}
         <div className="flex justify-end">
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors"
-          >
-            {showForm ? "Cancelar" : "+ Novo Parcelamento"}
-          </button>
+          {podeFinanceiro && (
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors"
+            >
+              {showForm ? "Cancelar" : "+ Novo Parcelamento"}
+            </button>
+          )}
         </div>
 
         {/* ── Formulário Novo Parcelamento ── */}
@@ -880,15 +884,16 @@ export default function ParcelamentosPage() {
                             >
                               {parcela.status}
                             </span>
-                            {(parcela.status === "pendente" ||
-                              parcela.status === "vencido") && (
-                              <button
-                                onClick={() => abrirPagamentoParcela(parcela)}
-                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition-colors"
-                              >
-                                Pagar
-                              </button>
-                            )}
+                            {podeFinanceiro &&
+                              (parcela.status === "pendente" ||
+                                parcela.status === "vencido") && (
+                                <button
+                                  onClick={() => abrirPagamentoParcela(parcela)}
+                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition-colors"
+                                >
+                                  Pagar
+                                </button>
+                              )}
                           </div>
                         </div>
                       ))}
@@ -899,8 +904,9 @@ export default function ParcelamentosPage() {
             </div>
 
             {/* Footer com ações */}
-            {parcelamentoSelecionado.status === "ativo" ||
-            parcelamentoSelecionado.status === "inadimplente" ? (
+            {podeFinanceiro &&
+            (parcelamentoSelecionado.status === "ativo" ||
+              parcelamentoSelecionado.status === "inadimplente") ? (
               <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
                 <button
                   onClick={handleCancelar}

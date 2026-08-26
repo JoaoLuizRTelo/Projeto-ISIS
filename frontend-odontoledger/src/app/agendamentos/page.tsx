@@ -14,6 +14,7 @@ interface Agendamento {
   hora_agendamento: string;
   tipo_consulta: string;
   status: string;
+  motivo_cancelamento?: string | null;
 }
 
 interface PacienteOpcao {
@@ -47,40 +48,76 @@ const MESES = [
   "Novembro",
   "Dezembro",
 ];
+const MESES_CURTOS = [
+  "Jan",
+  "Fev",
+  "Mar",
+  "Abr",
+  "Mai",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Set",
+  "Out",
+  "Nov",
+  "Dez",
+];
 
 // Horários do calendário (7h às 20h)
 const HORAS_CALENDARIO = Array.from({ length: 14 }, (_, i) => i + 7);
+// Altura de uma faixa de hora, em px. A linha do "agora" se apoia nela.
+const ALTURA_HORA = 64;
+// No máximo 3 bandas por hora: abaixo disso o texto deixa de ser legível.
+const MAX_BANDAS_HORA = 3;
+const GAP_PILULA = 2;
+const ALTURA_PILULA_MAX = 26;
 
-function getStatusColor(status: string) {
-  const map: Record<string, { bg: string; border: string; text: string }> = {
-    agendado: {
-      bg: "bg-blue-100",
-      border: "border-l-blue-500",
-      text: "text-blue-800",
-    },
-    confirmado: {
-      bg: "bg-green-100",
-      border: "border-l-green-500",
-      text: "text-green-800",
-    },
-    cancelado: {
-      bg: "bg-red-100",
-      border: "border-l-red-400",
-      text: "text-red-700",
-    },
-    realizado: {
-      bg: "bg-slate-100",
-      border: "border-l-slate-400",
-      text: "text-slate-600",
-    },
+// Reparte a faixa da hora em bandas iguais, de modo que a última sempre termine
+// dentro do próprio horário — nunca invadindo o de baixo.
+function layoutDaHora(total: number) {
+  // Passando de 3, a última banda vira o marcador "+N".
+  const visiveis = total <= MAX_BANDAS_HORA ? total : MAX_BANDAS_HORA - 1;
+  const excedente = total - visiveis;
+  const bandas = visiveis + (excedente > 0 ? 1 : 0);
+
+  if (bandas === 0) {
+    return { visiveis, excedente, altura: 0, passo: 0, compacto: false };
+  }
+
+  const disponivel = ALTURA_HORA - GAP_PILULA;
+  const altura = Math.min(ALTURA_PILULA_MAX, disponivel / bandas - GAP_PILULA);
+
+  return {
+    visiveis,
+    excedente,
+    altura,
+    passo: altura + GAP_PILULA,
+    // Abaixo de 22px não cabe o ponto de status nem o texto no tamanho normal.
+    compacto: altura < 22,
   };
-  return (
-    map[status] ?? {
-      bg: "bg-amber-100",
-      border: "border-l-amber-500",
-      text: "text-amber-800",
-    }
-  );
+}
+
+// Paleta do calendário — porcelana e menta, derivada do vocabulário da clínica.
+const COR = {
+  fundo: "#FBFAF7", // porcelana: o chão da página
+  superficie: "#FFFFFF", // esmalte: as lâminas que flutuam sobre o chão
+  regua: "#EDEAE4", // única linha permitida: a régua das horas
+  texto: "#2E3440", // grafite
+  bruma: "#8A93A5", // rótulos e texto secundário
+  menta: "#3E8E7E", // hoje, agora
+  mentaClara: "#E6F2EE",
+} as const;
+
+type StatusTom = { bg: string; texto: string; ponto: string };
+
+function getStatusColor(status: string): StatusTom {
+  const map: Record<string, StatusTom> = {
+    agendado: { bg: "#EEF0FB", texto: "#3B4A9E", ponto: "#5B6BC7" },
+    confirmado: { bg: COR.mentaClara, texto: "#2C6B5D", ponto: COR.menta },
+    cancelado: { bg: "#FBEEEE", texto: "#A05252", ponto: "#C47B7B" },
+    realizado: { bg: "#F1F0EC", texto: "#7A7C78", ponto: "#A8AAA5" },
+  };
+  return map[status] ?? { bg: "#FBF3E6", texto: "#8A6524", ponto: "#C79A46" };
 }
 
 function horaFormatada(hora: string) {
@@ -150,17 +187,58 @@ function isSameDay(date1: Date, date2: Date): boolean {
   );
 }
 
+// Grade do mês: sempre semanas completas (domingo a sábado), incluindo os dias
+// vizinhos que completam a primeira e a última linha.
+function getMonthGrid(anchor: Date): Date[] {
+  const primeiro = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  const inicio = getWeekStart(primeiro);
+  const ultimo = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+  const fim = getWeekStart(ultimo);
+  fim.setDate(fim.getDate() + 6);
+
+  const dias: Date[] = [];
+  const cursor = new Date(inicio);
+  while (cursor <= fim) {
+    dias.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return dias;
+}
+
+function addMonths(date: Date, delta: number): Date {
+  // Fixa no dia 1 antes de somar para não escorregar de 31/mar para 01/mai.
+  return new Date(date.getFullYear(), date.getMonth() + delta, 1);
+}
+
+function addDays(date: Date, delta: number): Date {
+  const d = new Date(date);
+  d.setDate(d.getDate() + delta);
+  return d;
+}
+
 export default function AgendamentosPage() {
   const { usuario } = useAuthStore();
 
-  // Estado do calendário
-  const [currentWeekStart, setCurrentWeekStart] = useState(() =>
-    getWeekStart(new Date()),
-  );
+  // Estado do calendário — uma data-âncora governa as duas visões.
+  const [viewMode, setViewMode] = useState<"semana" | "mes">("semana");
+  const [anchorDate, setAnchorDate] = useState(() => new Date());
+  const [seletorAberto, setSeletorAberto] = useState(false);
+  const [anoSeletor, setAnoSeletor] = useState(() => new Date().getFullYear());
+  const seletorRef = useRef<HTMLDivElement>(null);
+  // Hora cuja lista completa está aberta (quando não cabe tudo na faixa)
+  const [horaExpandida, setHoraExpandida] = useState<{
+    dia: string;
+    hora: number;
+  } | null>(null);
+
   const weekDays = useMemo(
-    () => getWeekDays(currentWeekStart),
-    [currentWeekStart],
+    () => getWeekDays(getWeekStart(anchorDate)),
+    [anchorDate],
   );
+  const monthDays = useMemo(() => getMonthGrid(anchorDate), [anchorDate]);
+
+  // Dias efetivamente na tela — define o intervalo que buscamos na API.
+  const visibleDays = viewMode === "semana" ? weekDays : monthDays;
 
   // Listagem
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
@@ -173,7 +251,17 @@ export default function AgendamentosPage() {
     data_agendamento: hoje(),
     hora_agendamento: "",
     tipo_consulta: "Consulta",
+    dentista_id: "",
   });
+  const [dentistas, setDentistas] = useState<
+    Array<{ id: number; nome: string }>
+  >([]);
+  const [catalogo, setCatalogo] = useState<
+    Array<{ id: number; nome: string; valor_padrao: number }>
+  >([]);
+  const [procedimentosSelecionados, setProcedimentosSelecionados] = useState<
+    number[]
+  >([]);
   const [pacienteBusca, setPacienteBusca] = useState("");
   const [pacienteSelecionado, setPacienteSelecionado] =
     useState<PacienteOpcao | null>(null);
@@ -213,6 +301,11 @@ export default function AgendamentosPage() {
   const [erroEdicao, setErroEdicao] = useState<string | null>(null);
   const [atualizandoStatus, setAtualizandoStatus] = useState(false);
 
+  // Modal de cancelamento
+  const [modalCancelamentoAberto, setModalCancelamentoAberto] = useState(false);
+  const [motivoCancelamento, setMotivoCancelamento] = useState("");
+  const [erroCancelamento, setErroCancelamento] = useState<string | null>(null);
+
   const pacienteBuscaDebounced = useDebounce(pacienteBusca);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -230,13 +323,60 @@ export default function AgendamentosPage() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Busca agendamentos da semana atual
+  // Fecha o seletor de período ao clicar fora ou apertar Esc
+  useEffect(() => {
+    if (!seletorAberto) return;
+    const onClique = (e: MouseEvent) => {
+      if (
+        seletorRef.current &&
+        !seletorRef.current.contains(e.target as Node)
+      ) {
+        setSeletorAberto(false);
+      }
+    };
+    const onTecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSeletorAberto(false);
+    };
+    document.addEventListener("mousedown", onClique);
+    document.addEventListener("keydown", onTecla);
+    return () => {
+      document.removeEventListener("mousedown", onClique);
+      document.removeEventListener("keydown", onTecla);
+    };
+  }, [seletorAberto]);
+
+  // O seletor sempre abre no ano que está na tela
+  useEffect(() => {
+    if (seletorAberto) setAnoSeletor(anchorDate.getFullYear());
+  }, [seletorAberto, anchorDate]);
+
+  // A lista da hora fecha com Esc ou ao clicar em qualquer outro lugar
+  useEffect(() => {
+    if (!horaExpandida) return;
+    const fechar = () => setHoraExpandida(null);
+    const onTecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") fechar();
+    };
+    document.addEventListener("mousedown", fechar);
+    document.addEventListener("keydown", onTecla);
+    return () => {
+      document.removeEventListener("mousedown", fechar);
+      document.removeEventListener("keydown", onTecla);
+    };
+  }, [horaExpandida]);
+
+  // Trocar de período/visão não deve deixar uma lista órfã aberta
+  useEffect(() => {
+    setHoraExpandida(null);
+  }, [anchorDate, viewMode]);
+
+  // Busca os agendamentos do intervalo visível (semana ou mês)
   const fetchAgendamentos = useCallback(async () => {
     setLoading(true);
     setErro(null);
     try {
-      const dataInicio = formatDateISO(weekDays[0]);
-      const dataFim = formatDateISO(weekDays[6]);
+      const dataInicio = formatDateISO(visibleDays[0]);
+      const dataFim = formatDateISO(visibleDays[visibleDays.length - 1]);
       const resp = await odontoledgerApi.agendamentos.listar({
         data_inicio: dataInicio,
         data_fim: dataFim,
@@ -247,7 +387,7 @@ export default function AgendamentosPage() {
     } finally {
       setLoading(false);
     }
-  }, [weekDays]);
+  }, [visibleDays]);
 
   useEffect(() => {
     fetchAgendamentos();
@@ -270,25 +410,33 @@ export default function AgendamentosPage() {
       .finally(() => setLoadingPacientes(false));
   }, [pacienteBuscaDebounced, pacienteSelecionado]);
 
-  // Navegar entre semanas
-  function irParaSemanaAnterior() {
-    setCurrentWeekStart((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() - 7);
-      return d;
-    });
+  // Navegação — o passo acompanha a visão ativa.
+  function irParaAnterior() {
+    setAnchorDate((prev) =>
+      viewMode === "semana" ? addDays(prev, -7) : addMonths(prev, -1),
+    );
   }
 
-  function irParaProximaSemana() {
-    setCurrentWeekStart((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() + 7);
-      return d;
-    });
+  function irParaProximo() {
+    setAnchorDate((prev) =>
+      viewMode === "semana" ? addDays(prev, 7) : addMonths(prev, 1),
+    );
   }
 
   function irParaHoje() {
-    setCurrentWeekStart(getWeekStart(new Date()));
+    setAnchorDate(new Date());
+  }
+
+  // Salto direto para um mês/ano pelo seletor
+  function irParaMesAno(mes: number, ano: number) {
+    setAnchorDate(new Date(ano, mes, 1));
+    setSeletorAberto(false);
+  }
+
+  // Clicar num dia no mês abre aquele dia na visão de semana
+  function abrirSemanaDoDia(dia: Date) {
+    setAnchorDate(dia);
+    setViewMode("semana");
   }
 
   // Agrupar agendamentos por data e hora
@@ -301,8 +449,40 @@ export default function AgendamentosPage() {
       if (!map[data][hora]) map[data][hora] = [];
       map[data][hora].push(ag);
     }
+    // Dentro da hora, a ordem é a do relógio: 07:00 antes de 07:30.
+    for (const horas of Object.values(map)) {
+      for (const lista of Object.values(horas)) {
+        lista.sort((a, b) =>
+          (a.hora_agendamento || "").localeCompare(b.hora_agendamento || ""),
+        );
+      }
+    }
     return map;
   }, [agendamentos]);
+
+  // Agrupar por dia (visão de mês), já ordenado por horário
+  const agendamentosPorDia = useMemo(() => {
+    const map: Record<string, Agendamento[]> = {};
+    for (const ag of agendamentos) {
+      (map[ag.data_agendamento] ??= []).push(ag);
+    }
+    for (const lista of Object.values(map)) {
+      lista.sort((a, b) =>
+        (a.hora_agendamento || "").localeCompare(b.hora_agendamento || ""),
+      );
+    }
+    return map;
+  }, [agendamentos]);
+
+  // Dia mais cheio do mês — referência para o tom de ocupação das células
+  const picoOcupacao = useMemo(() => {
+    let pico = 0;
+    for (const lista of Object.values(agendamentosPorDia)) {
+      const ativos = lista.filter((a) => a.status !== "cancelado").length;
+      if (ativos > pico) pico = ativos;
+    }
+    return pico;
+  }, [agendamentosPorDia]);
 
   function abrirModal(data?: string, hora?: number) {
     setFormData({
@@ -310,7 +490,9 @@ export default function AgendamentosPage() {
       hora_agendamento:
         hora !== undefined ? `${String(hora).padStart(2, "0")}:00` : "",
       tipo_consulta: "Consulta",
+      dentista_id: "",
     });
+    setProcedimentosSelecionados([]);
     setPacienteBusca("");
     setPacienteSelecionado(null);
     setPacienteOpcoes([]);
@@ -376,20 +558,39 @@ export default function AgendamentosPage() {
     }
   }
 
+  function abrirModalCancelamento() {
+    setMotivoCancelamento("");
+    setErroCancelamento(null);
+    setModalCancelamentoAberto(true);
+  }
+
+  function fecharModalCancelamento() {
+    setModalCancelamentoAberto(false);
+    setMotivoCancelamento("");
+    setErroCancelamento(null);
+  }
+
   async function handleCancelarAgendamento() {
     if (!agendamentoSelecionado) return;
-    if (!confirm("Tem certeza que deseja cancelar este agendamento?")) return;
+    if (!motivoCancelamento.trim()) {
+      setErroCancelamento("Informe o motivo do cancelamento.");
+      return;
+    }
 
     setAtualizandoStatus(true);
     try {
-      await odontoledgerApi.agendamentos.cancelar(agendamentoSelecionado.id);
+      await odontoledgerApi.agendamentos.cancelar(
+        agendamentoSelecionado.id,
+        motivoCancelamento.trim(),
+      );
       fetchAgendamentos();
       setAgendamentoSelecionado(null);
+      fecharModalCancelamento();
     } catch (err: unknown) {
       const axiosErr = err as {
         response?: { data?: { mensagem?: string; erro?: string } };
       };
-      alert(
+      setErroCancelamento(
         axiosErr?.response?.data?.mensagem ||
           axiosErr?.response?.data?.erro ||
           "Erro ao cancelar agendamento.",
@@ -511,16 +712,30 @@ export default function AgendamentosPage() {
       return;
     }
 
+    // Antes o agendamento era sempre gravado no nome de quem estava logado —
+    // uma secretária acabava registrada como dentista da consulta.
+    const dentistaId = Number(formData.dentista_id) || usuario.id;
+
     setSalvando(true);
     setErroModal(null);
     try {
-      await odontoledgerApi.agendamentos.criar({
+      const resp = await odontoledgerApi.agendamentos.criar({
         paciente_id: pacienteSelecionado.id,
-        dentista_id: usuario.id,
+        dentista_id: dentistaId,
         data_agendamento: formData.data_agendamento,
         hora_agendamento: formData.hora_agendamento,
         tipo_consulta: formData.tipo_consulta,
       });
+
+      const novoId = resp.data?.agendamento?.id;
+      if (novoId && procedimentosSelecionados.length > 0) {
+        // Valor de cada item fica em branco: o backend usa o preço de tabela.
+        await odontoledgerApi.procedimentos.definirDoAgendamento(
+          novoId,
+          procedimentosSelecionados.map((id) => ({ procedimento_id: id })),
+        );
+      }
+      setProcedimentosSelecionados([]);
       setSucessoMsg("Agendamento criado com sucesso!");
       fetchAgendamentos();
       setTimeout(() => {
@@ -541,36 +756,81 @@ export default function AgendamentosPage() {
     }
   }
 
-  // Título do mês/ano da semana atual
-  const tituloMesAno = useMemo(() => {
+  // Dentistas e catálogo de procedimentos: listas estáveis, carregadas uma vez.
+  useEffect(() => {
+    odontoledgerApi.usuarios
+      .listarDentistas()
+      .then((r) => setDentistas(r.data.dentistas ?? []))
+      .catch(() => setDentistas([]));
+    odontoledgerApi.procedimentos
+      .listar()
+      .then((r) => setCatalogo(r.data.procedimentos ?? []))
+      .catch(() => setCatalogo([]));
+  }, []);
+
+  // Relógio de baixa frequência: alimenta a linha do "agora"
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const hojeDate = agora;
+
+  // Rótulo do período visível
+  const tituloPeriodo = useMemo(() => {
+    if (viewMode === "mes") {
+      return `${MESES[anchorDate.getMonth()]} ${anchorDate.getFullYear()}`;
+    }
     const primeiroDia = weekDays[0];
     const ultimoDia = weekDays[6];
     if (primeiroDia.getMonth() === ultimoDia.getMonth()) {
       return `${MESES[primeiroDia.getMonth()]} ${primeiroDia.getFullYear()}`;
     }
     if (primeiroDia.getFullYear() === ultimoDia.getFullYear()) {
-      return `${MESES[primeiroDia.getMonth()]} - ${MESES[ultimoDia.getMonth()]} ${primeiroDia.getFullYear()}`;
+      return `${MESES[primeiroDia.getMonth()]}–${MESES[ultimoDia.getMonth()]} ${primeiroDia.getFullYear()}`;
     }
-    return `${MESES[primeiroDia.getMonth()]} ${primeiroDia.getFullYear()} - ${MESES[ultimoDia.getMonth()]} ${ultimoDia.getFullYear()}`;
-  }, [weekDays]);
+    return `${MESES_CURTOS[primeiroDia.getMonth()]} ${primeiroDia.getFullYear()} – ${MESES_CURTOS[ultimoDia.getMonth()]} ${ultimoDia.getFullYear()}`;
+  }, [viewMode, anchorDate, weekDays]);
 
-  const hojeDate = new Date();
+  // Posição da linha do "agora" dentro da grade de horas
+  const offsetAgora = useMemo(() => {
+    const h = agora.getHours() + agora.getMinutes() / 60;
+    const primeira = HORAS_CALENDARIO[0];
+    const ultima = HORAS_CALENDARIO[HORAS_CALENDARIO.length - 1] + 1;
+    if (h < primeira || h > ultima) return null;
+    return (h - primeira) * ALTURA_HORA;
+  }, [agora]);
+
+  const semanaContemHoje = useMemo(
+    () => weekDays.some((d) => isSameDay(d, agora)),
+    [weekDays, agora],
+  );
 
   return (
-    <div className="h-[calc(100vh-64px)] flex flex-col bg-white">
-      {/* Header do Calendário */}
-      <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 ml-16">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {/* Navegação */}
-            <div className="flex items-center gap-1">
+    <div
+      className="h-[calc(100vh-64px)] flex flex-col"
+      style={{ backgroundColor: COR.fundo, color: COR.texto }}
+    >
+      {/* ── Barra de comando ──────────────────────────────────────────── */}
+      <div className="shrink-0 ml-16 px-6 pt-5 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          {/* Período + navegação */}
+          <div className="flex items-center gap-2">
+            <div className="relative" ref={seletorRef}>
               <button
-                onClick={irParaSemanaAnterior}
-                className="p-2 rounded-full hover:bg-slate-100 transition-colors"
-                title="Semana anterior"
+                onClick={() => setSeletorAberto((v) => !v)}
+                aria-expanded={seletorAberto}
+                aria-haspopup="dialog"
+                className="group flex items-baseline gap-2 rounded-xl px-2 py-1 -ml-2 transition-colors hover:bg-black/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                style={{ outlineColor: COR.menta }}
               >
+                <h1 className="text-[26px] leading-none font-medium tracking-[-0.02em]">
+                  {tituloPeriodo}
+                </h1>
                 <svg
-                  className="w-5 h-5 text-slate-600"
+                  className={`w-4 h-4 shrink-0 transition-transform ${seletorAberto ? "rotate-180" : ""}`}
+                  style={{ color: COR.bruma }}
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -579,17 +839,143 @@ export default function AgendamentosPage() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </button>
+
+              {/* Seletor de mês e ano */}
+              {seletorAberto && (
+                <div
+                  role="dialog"
+                  aria-label="Escolher mês e ano"
+                  className="absolute left-0 top-full mt-2 z-40 w-[300px] rounded-2xl bg-white p-3 shadow-[0_2px_4px_rgba(46,52,64,0.04),0_16px_40px_-12px_rgba(46,52,64,0.22)] ring-1 ring-black/[0.06]"
+                >
+                  {/* Ano */}
+                  <div className="flex items-center justify-between px-1 pb-2">
+                    <button
+                      onClick={() => setAnoSeletor((a) => a - 1)}
+                      aria-label="Ano anterior"
+                      className="w-8 h-8 rounded-lg grid place-items-center transition-colors hover:bg-black/[0.05]"
+                      style={{ color: COR.bruma }}
+                    >
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M15 19l-7-7 7-7"
+                        />
+                      </svg>
+                    </button>
+                    <span className="text-base font-medium tabular-nums">
+                      {anoSeletor}
+                    </span>
+                    <button
+                      onClick={() => setAnoSeletor((a) => a + 1)}
+                      aria-label="Próximo ano"
+                      className="w-8 h-8 rounded-lg grid place-items-center transition-colors hover:bg-black/[0.05]"
+                      style={{ color: COR.bruma }}
+                    >
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Meses */}
+                  <div className="grid grid-cols-3 gap-1">
+                    {MESES_CURTOS.map((m, i) => {
+                      const atual =
+                        i === anchorDate.getMonth() &&
+                        anoSeletor === anchorDate.getFullYear();
+                      const ehMesCorrente =
+                        i === hojeDate.getMonth() &&
+                        anoSeletor === hojeDate.getFullYear();
+                      return (
+                        <button
+                          key={m}
+                          onClick={() => irParaMesAno(i, anoSeletor)}
+                          className="relative h-9 rounded-lg text-sm transition-colors"
+                          style={
+                            atual
+                              ? { backgroundColor: COR.menta, color: "#fff" }
+                              : { color: COR.texto }
+                          }
+                          onMouseEnter={(e) => {
+                            if (!atual)
+                              e.currentTarget.style.backgroundColor =
+                                COR.mentaClara;
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!atual)
+                              e.currentTarget.style.backgroundColor =
+                                "transparent";
+                          }}
+                        >
+                          {m}
+                          {ehMesCorrente && !atual && (
+                            <span
+                              className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                              style={{ backgroundColor: COR.menta }}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-0.5">
+              <button
+                onClick={irParaAnterior}
+                aria-label={
+                  viewMode === "semana" ? "Semana anterior" : "Mês anterior"
+                }
+                className="w-9 h-9 rounded-full grid place-items-center transition-colors hover:bg-black/[0.05]"
+                style={{ color: COR.bruma }}
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.8}
                     d="M15 19l-7-7 7-7"
                   />
                 </svg>
               </button>
               <button
-                onClick={irParaProximaSemana}
-                className="p-2 rounded-full hover:bg-slate-100 transition-colors"
-                title="Próxima semana"
+                onClick={irParaProximo}
+                aria-label={
+                  viewMode === "semana" ? "Próxima semana" : "Próximo mês"
+                }
+                className="w-9 h-9 rounded-full grid place-items-center transition-colors hover:bg-black/[0.05]"
+                style={{ color: COR.bruma }}
               >
                 <svg
-                  className="w-5 h-5 text-slate-600"
+                  className="w-5 h-5"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -597,7 +983,7 @@ export default function AgendamentosPage() {
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth={2}
+                    strokeWidth={1.8}
                     d="M9 5l7 7-7 7"
                   />
                 </svg>
@@ -606,23 +992,56 @@ export default function AgendamentosPage() {
 
             <button
               onClick={irParaHoje}
-              className="px-4 py-1.5 text-sm font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
+              className="px-3.5 h-9 text-sm rounded-full transition-colors hover:bg-black/[0.05]"
+              style={{ color: COR.bruma }}
             >
               Hoje
             </button>
 
-            <h1 className="text-xl font-semibold text-slate-800">
-              {tituloMesAno}
-            </h1>
+            {loading && (
+              <span
+                className="text-xs animate-pulse"
+                style={{ color: COR.bruma }}
+              >
+                carregando…
+              </span>
+            )}
           </div>
 
+          {/* Visão + ação */}
           <div className="flex items-center gap-3">
-            {loading && (
-              <span className="text-sm text-slate-400">Carregando...</span>
-            )}
+            <div
+              role="group"
+              aria-label="Modo de visualização"
+              className="flex items-center gap-0.5 rounded-full p-1"
+              style={{ backgroundColor: "#F0EEE9" }}
+            >
+              {(["semana", "mes"] as const).map((modo) => {
+                const ativo = viewMode === modo;
+                return (
+                  <button
+                    key={modo}
+                    onClick={() => setViewMode(modo)}
+                    aria-pressed={ativo}
+                    className={`px-4 h-8 text-sm rounded-full transition-all ${
+                      ativo ? "shadow-[0_1px_3px_rgba(46,52,64,0.12)]" : ""
+                    }`}
+                    style={{
+                      backgroundColor: ativo ? COR.superficie : "transparent",
+                      color: ativo ? COR.texto : COR.bruma,
+                      fontWeight: ativo ? 500 : 400,
+                    }}
+                  >
+                    {modo === "semana" ? "Semana" : "Mês"}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               onClick={() => abrirModal()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full px-4 h-9 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              style={{ backgroundColor: "#4F46E5" }}
             >
               <svg
                 className="w-4 h-4"
@@ -634,132 +1053,454 @@ export default function AgendamentosPage() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M12 4v16m8-8H4"
+                  d="M12 5v14m7-7H5"
                 />
               </svg>
-              Novo Agendamento
+              Novo agendamento
             </button>
           </div>
         </div>
       </div>
 
-      {/* Erro */}
       {erro && (
-        <div className="mx-4 mt-3 p-3 bg-red-100 text-red-700 rounded-lg text-sm">
+        <div
+          className="ml-22 mr-6 mb-3 rounded-xl px-4 py-2.5 text-sm"
+          style={{ backgroundColor: "#FBEEEE", color: "#A05252" }}
+        >
           {erro}
         </div>
       )}
 
-      {/* Calendário */}
-      <div className="flex-1 overflow-hidden flex flex-col">
-        {/* Área scrollável com cabeçalho sticky */}
-        <div className="flex-1 overflow-y-auto ml-16">
-          {/* Cabeçalho dos dias - sticky */}
-          <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-slate-50">
-            {/* Espaço para coluna de horas */}
-            <div className="w-15 shrink-0 border-r border-slate-200" />
-            {/* Dias da semana */}
-            <div className="flex-1 grid grid-cols-7">
-              {weekDays.map((dia, idx) => {
-                const isHoje = isSameDay(dia, hojeDate);
-                return (
-                  <div
-                    key={idx}
-                    className={`px-2 py-3 text-center border-r border-slate-200 last:border-r-0 ${
-                      isHoje ? "bg-blue-50" : ""
-                    }`}
-                  >
-                    <div
-                      className={`text-xs font-medium uppercase tracking-wide ${
-                        isHoje ? "text-blue-600" : "text-slate-500"
-                      }`}
-                    >
-                      {DIAS_SEMANA[idx]}
-                    </div>
-                    <div
-                      className={`mt-1 text-2xl font-light ${
-                        isHoje
-                          ? "w-10 h-10 mx-auto rounded-full bg-blue-600 text-white flex items-center justify-center"
-                          : "text-slate-800"
-                      }`}
-                    >
-                      {dia.getDate()}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Grid de horários */}
-          <div className="flex">
-            {/* Coluna de horas */}
-            <div className="w-15 shrink-0 bg-[#a5bbcd4c]">
-              {HORAS_CALENDARIO.map((hora) => (
-                <div
-                  key={hora}
-                  className="h-16 border-r border-b border-slate-200 flex items-start justify-end pr-2"
-                >
-                  <span className="text-xs text-slate-400 mt-1">
-                    {String(hora).padStart(2, "0")}:00
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Grade dos dias */}
-            <div className="flex-1 grid grid-cols-7">
-              {weekDays.map((dia, diaIdx) => {
-                const dataISO = formatDateISO(dia);
-                const isHoje = isSameDay(dia, hojeDate);
-
-                return (
-                  <div key={diaIdx} className="flex flex-col">
-                    {HORAS_CALENDARIO.map((hora) => {
-                      const agendamentosHora =
-                        agendamentosPorDiaHora[dataISO]?.[hora] || [];
-
-                      return (
+      {/* ── Calendário ────────────────────────────────────────────────── */}
+      <div className="flex-1 overflow-y-auto ml-16 px-6 pb-6">
+        {/* Sem overflow-hidden: ele viraria o scrollport do cabeçalho sticky. */}
+        <div
+          className="rounded-2xl ring-1 ring-black/[0.05]"
+          style={{
+            backgroundColor: COR.superficie,
+            boxShadow:
+              "0 1px 2px rgba(46,52,64,0.03), 0 12px 32px -16px rgba(46,52,64,0.18)",
+          }}
+        >
+          {viewMode === "semana" ? (
+            <>
+              {/* Cabeçalho dos dias */}
+              <div
+                className="sticky top-0 z-20 flex pt-4 pb-3"
+                style={{ backgroundColor: COR.superficie }}
+              >
+                <div className="w-16 shrink-0" />
+                <div className="flex-1 grid grid-cols-7 gap-1.5 pr-3">
+                  {weekDays.map((dia, idx) => {
+                    const isHoje = isSameDay(dia, hojeDate);
+                    return (
+                      <div key={idx} className="text-center">
                         <div
-                          key={hora}
-                          onClick={() => abrirModal(dataISO, hora)}
-                          className={`h-16 border-r border-b border-slate-200 last:border-r-0 relative cursor-pointer transition-colors hover:bg-slate-50 ${
-                            isHoje ? "bg-blue-50/30" : ""
-                          }`}
+                          className="text-[11px] uppercase tracking-[0.16em]"
+                          style={{ color: isHoje ? COR.menta : COR.bruma }}
                         >
-                          {agendamentosHora.map((ag, agIdx) => {
-                            const colors = getStatusColor(ag.status);
-                            return (
-                              <div
-                                key={ag.id}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setAgendamentoSelecionado(ag);
-                                }}
-                                className={`absolute left-0.5 right-0.5 rounded px-1.5 py-0.5 text-xs cursor-pointer 
-                                  border-l-2 ${colors.bg} ${colors.border} ${colors.text}
-                                  hover:shadow-md transition-shadow overflow-hidden`}
-                                style={{
-                                  top: `${agIdx * 28 + 2}px`,
-                                  maxHeight: "24px",
-                                }}
-                                title={`${ag.paciente_nome} - ${ag.tipo_consulta} (${ag.status})`}
-                              >
-                                <div className="truncate font-medium">
-                                  {horaFormatada(ag.hora_agendamento)}{" "}
-                                  {ag.paciente_nome}
-                                </div>
-                              </div>
-                            );
-                          })}
+                          {DIAS_SEMANA[idx]}
                         </div>
-                      );
-                    })}
+                        <div
+                          className="mt-1.5 mx-auto w-9 h-9 grid place-items-center rounded-full text-[19px] tabular-nums transition-colors"
+                          style={
+                            isHoje
+                              ? {
+                                  backgroundColor: COR.menta,
+                                  color: "#fff",
+                                  fontWeight: 500,
+                                }
+                              : { color: COR.texto, fontWeight: 300 }
+                          }
+                        >
+                          {dia.getDate()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Grade de horas */}
+              <div className="relative flex mt-2 pt-2">
+                {/* Régua de horas */}
+                <div className="w-16 shrink-0">
+                  {HORAS_CALENDARIO.map((hora) => (
+                    <div
+                      key={hora}
+                      style={{ height: ALTURA_HORA }}
+                      className="relative"
+                    >
+                      <span
+                        className="absolute right-3 -top-[7px] text-[11px] tabular-nums"
+                        style={{ color: COR.bruma }}
+                      >
+                        {String(hora).padStart(2, "0")}:00
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Lanes dos dias */}
+                <div className="flex-1 grid grid-cols-7 gap-1.5 pr-3 relative">
+                  {/* Horizonte: as únicas réguas do calendário */}
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    {HORAS_CALENDARIO.map((hora, i) => (
+                      <div
+                        key={hora}
+                        style={{
+                          height: ALTURA_HORA,
+                          borderTop:
+                            i === 0 ? "none" : `1px solid ${COR.regua}`,
+                        }}
+                      />
+                    ))}
                   </div>
-                );
-              })}
-            </div>
-          </div>
+
+                  {weekDays.map((dia, diaIdx) => {
+                    const dataISO = formatDateISO(dia);
+                    const isHoje = isSameDay(dia, hojeDate);
+
+                    return (
+                      <div
+                        key={diaIdx}
+                        className="relative rounded-xl"
+                        style={{
+                          backgroundColor: isHoje
+                            ? "rgba(62,142,126,0.045)"
+                            : "transparent",
+                        }}
+                      >
+                        {HORAS_CALENDARIO.map((hora) => {
+                          const agendamentosHora =
+                            agendamentosPorDiaHora[dataISO]?.[hora] || [];
+
+                          return (
+                            <div
+                              key={hora}
+                              onClick={() => abrirModal(dataISO, hora)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  abrirModal(dataISO, hora);
+                                }
+                              }}
+                              aria-label={`Agendar ${dia.getDate()}/${dia.getMonth() + 1} às ${hora}:00`}
+                              style={{ height: ALTURA_HORA }}
+                              className="relative cursor-pointer transition-colors hover:bg-black/[0.02] focus:outline-none focus-visible:bg-black/[0.04] rounded-lg"
+                            >
+                              {(() => {
+                                const faixa = layoutDaHora(
+                                  agendamentosHora.length,
+                                );
+                                return (
+                                  <>
+                                    {agendamentosHora
+                                      .slice(0, faixa.visiveis)
+                                      .map((ag, agIdx) => {
+                                        const tom = getStatusColor(ag.status);
+                                        const cancelado =
+                                          ag.status === "cancelado";
+                                        return (
+                                          <div
+                                            key={ag.id}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setAgendamentoSelecionado(ag);
+                                            }}
+                                            className={`absolute left-1 right-1 flex items-center rounded-lg cursor-pointer transition-transform hover:scale-[1.015] overflow-hidden ${
+                                              faixa.compacto
+                                                ? "gap-1 px-1.5"
+                                                : "gap-1.5 px-2"
+                                            }`}
+                                            style={{
+                                              top: `${GAP_PILULA + agIdx * faixa.passo}px`,
+                                              height: `${faixa.altura}px`,
+                                              backgroundColor: tom.bg,
+                                              color: tom.texto,
+                                            }}
+                                            title={`${ag.paciente_nome} · ${ag.tipo_consulta} (${ag.status})`}
+                                          >
+                                            {!faixa.compacto && (
+                                              <span
+                                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                                style={{
+                                                  backgroundColor: tom.ponto,
+                                                }}
+                                              />
+                                            )}
+                                            <span
+                                              className={`tabular-nums shrink-0 opacity-70 ${
+                                                faixa.compacto
+                                                  ? "text-[10px]"
+                                                  : "text-[11px]"
+                                              }`}
+                                            >
+                                              {horaFormatada(
+                                                ag.hora_agendamento,
+                                              )}
+                                            </span>
+                                            <span
+                                              className={`truncate ${
+                                                faixa.compacto
+                                                  ? "text-[10.5px]"
+                                                  : "text-[11.5px]"
+                                              } ${cancelado ? "line-through opacity-60" : ""}`}
+                                            >
+                                              {ag.paciente_nome}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+
+                                    {faixa.excedente > 0 && (
+                                      <button
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setHoraExpandida((atual) =>
+                                            atual?.dia === dataISO &&
+                                            atual.hora === hora
+                                              ? null
+                                              : { dia: dataISO, hora },
+                                          );
+                                        }}
+                                        aria-expanded={
+                                          horaExpandida?.dia === dataISO &&
+                                          horaExpandida.hora === hora
+                                        }
+                                        className="absolute left-1 right-1 flex items-center justify-center rounded-lg text-[10.5px] transition-colors"
+                                        style={{
+                                          top: `${GAP_PILULA + faixa.visiveis * faixa.passo}px`,
+                                          height: `${faixa.altura}px`,
+                                          backgroundColor:
+                                            "rgba(46,52,64,0.05)",
+                                          color: COR.bruma,
+                                        }}
+                                      >
+                                        mais {faixa.excedente}
+                                      </button>
+                                    )}
+                                  </>
+                                );
+                              })()}
+
+                              {/* Lista completa da hora, quando não cabe tudo */}
+                              {horaExpandida?.dia === dataISO &&
+                                horaExpandida.hora === hora && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl p-1.5 min-w-[190px]"
+                                    style={{
+                                      backgroundColor: COR.superficie,
+                                      boxShadow:
+                                        "0 2px 4px rgba(46,52,64,0.04), 0 16px 40px -12px rgba(46,52,64,0.28)",
+                                    }}
+                                  >
+                                    <div
+                                      className="px-1.5 pb-1 text-[10px] uppercase tracking-[0.14em]"
+                                      style={{ color: COR.bruma }}
+                                    >
+                                      {String(hora).padStart(2, "0")}:00 ·{" "}
+                                      {agendamentosHora.length} agendamentos
+                                    </div>
+                                    <div className="space-y-0.5">
+                                      {agendamentosHora.map((ag) => {
+                                        const tom = getStatusColor(ag.status);
+                                        const cancelado =
+                                          ag.status === "cancelado";
+                                        return (
+                                          <div
+                                            key={ag.id}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setHoraExpandida(null);
+                                              setAgendamentoSelecionado(ag);
+                                            }}
+                                            className="flex items-center gap-1.5 rounded-md px-2 py-1 cursor-pointer"
+                                            style={{
+                                              backgroundColor: tom.bg,
+                                              color: tom.texto,
+                                            }}
+                                          >
+                                            <span
+                                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                                              style={{
+                                                backgroundColor: tom.ponto,
+                                              }}
+                                            />
+                                            <span className="text-[11px] tabular-nums shrink-0 opacity-70">
+                                              {horaFormatada(
+                                                ag.hora_agendamento,
+                                              )}
+                                            </span>
+                                            <span
+                                              className={`text-[11.5px] truncate ${cancelado ? "line-through opacity-60" : ""}`}
+                                            >
+                                              {ag.paciente_nome}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+
+                  {/* Linha do agora */}
+                  {semanaContemHoje && offsetAgora !== null && (
+                    <div
+                      className="absolute left-0 right-3 pointer-events-none z-10"
+                      style={{ top: offsetAgora }}
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-px w-full"
+                        style={{ backgroundColor: COR.menta, opacity: 0.55 }}
+                      />
+                      <div
+                        className="absolute -left-1 -top-[3px] w-[7px] h-[7px] rounded-full"
+                        style={{ backgroundColor: COR.menta }}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Cabeçalho do mês */}
+              <div className="grid grid-cols-7 gap-1.5 px-3 pt-4 pb-2">
+                {DIAS_SEMANA.map((d) => (
+                  <div
+                    key={d}
+                    className="text-center text-[11px] uppercase tracking-[0.16em]"
+                    style={{ color: COR.bruma }}
+                  >
+                    {d}
+                  </div>
+                ))}
+              </div>
+
+              {/* Grade do mês */}
+              <div className="grid grid-cols-7 gap-1.5 px-3 pb-3">
+                {monthDays.map((dia, idx) => {
+                  const dataISO = formatDateISO(dia);
+                  const lista = agendamentosPorDia[dataISO] ?? [];
+                  const ativos = lista.filter(
+                    (a) => a.status !== "cancelado",
+                  ).length;
+                  const doMes = dia.getMonth() === anchorDate.getMonth();
+                  const isHoje = isSameDay(dia, hojeDate);
+
+                  // Tom de ocupação: o dia escurece conforme enche.
+                  const carga =
+                    picoOcupacao > 0 ? Math.min(ativos / picoOcupacao, 1) : 0;
+                  const tomFundo =
+                    doMes && ativos > 0
+                      ? `rgba(62,142,126,${(0.05 + carga * 0.15).toFixed(3)})`
+                      : doMes
+                        ? "rgba(46,52,64,0.015)"
+                        : "transparent";
+
+                  const visiveis = lista.slice(0, 3);
+                  const resto = lista.length - visiveis.length;
+
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => abrirSemanaDoDia(dia)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          abrirSemanaDoDia(dia);
+                        }
+                      }}
+                      aria-label={`${dia.getDate()} de ${MESES[dia.getMonth()]}, ${ativos} agendamento${ativos === 1 ? "" : "s"}. Abrir semana.`}
+                      className="min-h-[108px] rounded-xl p-1.5 cursor-pointer transition-shadow hover:shadow-[0_0_0_1.5px_rgba(62,142,126,0.35)] focus:outline-none focus-visible:shadow-[0_0_0_2px_rgba(62,142,126,0.6)]"
+                      style={{ backgroundColor: tomFundo }}
+                    >
+                      <div className="px-0.5 mb-1">
+                        <span
+                          className="w-6 h-6 grid place-items-center rounded-full text-[13px] tabular-nums"
+                          style={
+                            isHoje
+                              ? {
+                                  backgroundColor: COR.menta,
+                                  color: "#fff",
+                                  fontWeight: 500,
+                                }
+                              : {
+                                  color: doMes ? COR.texto : COR.bruma,
+                                  opacity: doMes ? 1 : 0.45,
+                                }
+                          }
+                        >
+                          {dia.getDate()}
+                        </span>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        {visiveis.map((ag) => {
+                          const tom = getStatusColor(ag.status);
+                          const cancelado = ag.status === "cancelado";
+                          return (
+                            <div
+                              key={ag.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAgendamentoSelecionado(ag);
+                              }}
+                              className="flex items-center gap-1 rounded-md px-1.5 py-[3px] overflow-hidden transition-transform hover:scale-[1.02]"
+                              style={{
+                                backgroundColor: tom.bg,
+                                color: tom.texto,
+                              }}
+                              title={`${ag.paciente_nome} · ${ag.tipo_consulta} (${ag.status})`}
+                            >
+                              <span
+                                className="w-1 h-1 rounded-full shrink-0"
+                                style={{ backgroundColor: tom.ponto }}
+                              />
+                              <span className="text-[10px] tabular-nums shrink-0 opacity-70">
+                                {horaFormatada(ag.hora_agendamento)}
+                              </span>
+                              <span
+                                className={`text-[10.5px] truncate ${cancelado ? "line-through opacity-60" : ""}`}
+                              >
+                                {ag.paciente_nome}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {resto > 0 && (
+                          <div
+                            className="px-1.5 text-[10px]"
+                            style={{ color: COR.bruma }}
+                          >
+                            mais {resto}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -877,11 +1618,26 @@ export default function AgendamentosPage() {
                   />
                 </svg>
                 <span
-                  className={`capitalize font-medium ${getStatusColor(agendamentoSelecionado.status).text}`}
+                  className="capitalize font-medium rounded-full px-2 py-0.5"
+                  style={{
+                    backgroundColor: getStatusColor(
+                      agendamentoSelecionado.status,
+                    ).bg,
+                    color: getStatusColor(agendamentoSelecionado.status).texto,
+                  }}
                 >
                   {agendamentoSelecionado.status}
                 </span>
               </div>
+              {agendamentoSelecionado.status === "cancelado" &&
+                agendamentoSelecionado.motivo_cancelamento && (
+                  <div className="text-sm text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+                    <span className="font-medium text-slate-400">
+                      Motivo do cancelamento:{" "}
+                    </span>
+                    {agendamentoSelecionado.motivo_cancelamento}
+                  </div>
+                )}
             </div>
 
             {/* Ações do agendamento */}
@@ -933,7 +1689,7 @@ export default function AgendamentosPage() {
                 {agendamentoSelecionado.status !== "cancelado" &&
                   agendamentoSelecionado.status !== "realizado" && (
                     <button
-                      onClick={handleCancelarAgendamento}
+                      onClick={abrirModalCancelamento}
                       disabled={atualizandoStatus}
                       className="flex-1 px-3 py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                     >
@@ -961,6 +1717,61 @@ export default function AgendamentosPage() {
                 className="w-full px-4 py-2 text-sm font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-50 rounded-lg transition-colors"
               >
                 Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de cancelamento do agendamento */}
+      {modalCancelamentoAberto && agendamentoSelecionado && (
+        <div className="fixed inset-0 z-70 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={fecharModalCancelamento}
+          />
+          <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 z-10">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-slate-800">
+                Cancelar agendamento
+              </h2>
+              <button
+                onClick={fecharModalCancelamento}
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <label className="block text-sm font-medium text-slate-600 mb-1.5">
+              Motivo do cancelamento
+            </label>
+            <textarea
+              value={motivoCancelamento}
+              onChange={(e) => setMotivoCancelamento(e.target.value)}
+              rows={3}
+              placeholder="Ex.: paciente solicitou remarcação"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+            />
+
+            {erroCancelamento && (
+              <p className="mt-2 text-sm text-red-600">{erroCancelamento}</p>
+            )}
+
+            <div className="flex gap-2 mt-5">
+              <button
+                onClick={fecharModalCancelamento}
+                disabled={atualizandoStatus}
+                className="flex-1 px-3 py-2 text-sm font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+              >
+                Voltar
+              </button>
+              <button
+                onClick={handleCancelarAgendamento}
+                disabled={atualizandoStatus}
+                className="flex-1 px-3 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors disabled:opacity-50"
+              >
+                {atualizandoStatus ? "Cancelando..." : "Confirmar cancelamento"}
               </button>
             </div>
           </div>
@@ -1404,6 +2215,91 @@ export default function AgendamentosPage() {
                   ))}
                 </select>
               </div>
+
+              {/* Dentista responsável */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Dentista responsável
+                </label>
+                <select
+                  value={formData.dentista_id}
+                  onChange={(e) =>
+                    setFormData((f) => ({ ...f, dentista_id: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">
+                    {usuario ? `${usuario.nome} (você)` : "Selecione"}
+                  </option>
+                  {dentistas
+                    .filter((d) => d.id !== usuario?.id)
+                    .map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* Procedimentos da consulta — passo 4 da Fig. 3 do TCC */}
+              {catalogo.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    Procedimentos previstos
+                    <span className="ml-1 font-normal text-slate-400">
+                      (opcional)
+                    </span>
+                  </label>
+                  <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-300 divide-y divide-slate-100">
+                    {catalogo.map((proc) => {
+                      const marcado = procedimentosSelecionados.includes(
+                        proc.id,
+                      );
+                      return (
+                        <label
+                          key={proc.id}
+                          className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() =>
+                              setProcedimentosSelecionados((atual) =>
+                                marcado
+                                  ? atual.filter((id) => id !== proc.id)
+                                  : [...atual, proc.id],
+                              )
+                            }
+                            className="rounded border-slate-300"
+                          />
+                          <span className="flex-1 text-slate-700">
+                            {proc.nome}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {proc.valor_padrao.toLocaleString("pt-BR", {
+                              style: "currency",
+                              currency: "BRL",
+                            })}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {procedimentosSelecionados.length > 0 && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      {procedimentosSelecionados.length} selecionado(s) ·
+                      estimativa{" "}
+                      {catalogo
+                        .filter((p) => procedimentosSelecionados.includes(p.id))
+                        .reduce((soma, p) => soma + Number(p.valor_padrao), 0)
+                        .toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Mensagens */}
               {erroModal && (
