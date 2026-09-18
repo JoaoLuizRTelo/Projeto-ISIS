@@ -21,6 +21,20 @@ class BaseConfig:
     DEBUG: bool = True
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
 
+    # O Neon roda em GMT: sem fixar o fuso na conexão, CURRENT_DATE vira o
+    # dia seguinte a partir das 20h (UTC−4) e bagunça "receita do dia",
+    # vencimentos e consultas do dia.
+    DB_TIMEZONE: str = os.getenv("DB_TIMEZONE", "America/Cuiaba")
+
+    # Dados da clínica — usados no contrato de parcelamento e nos lembretes.
+    CLINICA_NOME: str = os.getenv("CLINICA_NOME", "Clínica Odontológica")
+    CLINICA_CNPJ: str = os.getenv("CLINICA_CNPJ", "")
+    CLINICA_ENDERECO: str = os.getenv("CLINICA_ENDERECO", "")
+    CLINICA_CIDADE: str = os.getenv("CLINICA_CIDADE", "")
+    CLINICA_UF: str = os.getenv("CLINICA_UF", "")
+    CLINICA_TELEFONE: str = os.getenv("CLINICA_TELEFONE", "")
+    CLINICA_RESPONSAVEL: str = os.getenv("CLINICA_RESPONSAVEL", "")
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG: bool = True

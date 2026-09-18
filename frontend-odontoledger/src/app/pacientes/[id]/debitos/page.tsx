@@ -2,7 +2,14 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { odontoledgerApi } from "@/lib/api";
+import {
+  STATUS_DEBITO_EDITAVEIS,
+  badgeStatusDebito,
+  debitoPendente,
+  rotuloStatusDebito,
+} from "@/lib/statusDebito";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -47,15 +54,6 @@ const formatarMoeda = (valor: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
     valor,
   );
-
-const statusOptions = ["pendente", "pago", "vencido", "cancelado"];
-
-const statusBadge: Record<string, string> = {
-  pendente: "bg-yellow-100 text-yellow-700",
-  pago: "bg-green-100 text-green-700",
-  vencido: "bg-red-100 text-red-700",
-  cancelado: "bg-slate-100 text-slate-500",
-};
 
 const novoDebitoVazio = (): NovoDebito => ({
   descricao: "",
@@ -276,7 +274,7 @@ export default function GerenciarDebitosPage() {
   };
 
   const totalDevido = debitos
-    .filter((d) => d.status !== "pago" && d.status !== "cancelado")
+    .filter(debitoPendente)
     .reduce((acc, d) => acc + d.saldo_devedor, 0);
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -534,9 +532,9 @@ export default function GerenciarDebitosPage() {
                         }
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400"
                       >
-                        {statusOptions.map((s) => (
+                        {STATUS_DEBITO_EDITAVEIS.map((s) => (
                           <option key={s} value={s}>
-                            {s.charAt(0).toUpperCase() + s.slice(1)}
+                            {rotuloStatusDebito(s)}
                           </option>
                         ))}
                       </select>
@@ -572,9 +570,9 @@ export default function GerenciarDebitosPage() {
                           {d.descricao}
                         </p>
                         <span
-                          className={`text-xs px-2 py-0.5 rounded-full ${statusBadge[d.status] ?? "bg-slate-100 text-slate-600"}`}
+                          className={`text-xs px-2 py-0.5 rounded-full ${badgeStatusDebito(d.status)}`}
                         >
-                          {d.status}
+                          {rotuloStatusDebito(d.status)}
                         </span>
                       </div>
                       <div className="flex gap-4 mt-1.5 text-xs text-slate-400 flex-wrap">
@@ -589,17 +587,29 @@ export default function GerenciarDebitosPage() {
                     </div>
                     <p
                       className={`text-base font-bold shrink-0 ${
-                        d.status === "pago" ? "text-green-600" : "text-red-600"
+                        debitoPendente(d) ? "text-red-600" : "text-green-600"
                       }`}
                     >
                       {formatarMoeda(d.saldo_devedor)}
                     </p>
                   </div>
 
+                  {d.status === "parcelado" && (
+                    <p className="border-t border-slate-100 pt-2 text-xs text-slate-500">
+                      O saldo deste débito foi para um acordo de parcelamento —{" "}
+                      <Link
+                        href="/parcelamentos"
+                        className="font-medium text-emerald-700 hover:text-emerald-900"
+                      >
+                        ver parcelas
+                      </Link>
+                      .
+                    </p>
+                  )}
+
                   {/* Botões — ocultos se já pago/cancelado ou sem permissão */}
                   {podeFinanceiro &&
-                    d.status !== "pago" &&
-                    d.status !== "cancelado" &&
+                    debitoPendente(d) &&
                     (pagandoId === d.id ? (
                       // Formulário inline de pagamento
                       <div className="border-t border-slate-100 pt-3 space-y-2">
@@ -703,6 +713,17 @@ export default function GerenciarDebitosPage() {
                           className="text-xs text-blue-600 hover:text-blue-800 transition-colors"
                         >
                           Editar
+                        </button>
+                        {/* CT-002: selecionar o débito → criar parcelamento */}
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/parcelamentos?paciente_id=${id}&debito_id=${d.id}`,
+                            )
+                          }
+                          className="text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors"
+                        >
+                          Parcelar
                         </button>
                         <button
                           onClick={() => iniciarPagamento(d)}

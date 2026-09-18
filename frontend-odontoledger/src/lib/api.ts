@@ -214,8 +214,13 @@ export const odontoledgerApi = {
       taxa_juros?: number;
       data_primeiro_vencimento: string;
       debito_id?: number;
+      valor_entrada?: number;
+      forma_pagamento_id?: number;
       observacoes?: string;
     }) => api.post("/parcelamentos", data),
+    // Gerador de contratos (objetivo 1.2.2 do TCC) — PDF autenticado.
+    contrato: (id: number) =>
+      api.get(`/parcelamentos/${id}/contrato`, { responseType: "blob" }),
     atualizar: (id: number, data: { observacoes?: string }) =>
       api.put(`/parcelamentos/${id}`, data),
     quitar: (

@@ -5,6 +5,8 @@ __pycache__/
 *.pyc
 backend/venv/
 backend/*.egg-info/
+FALTA_TCC2.md
+
 
 # Editor / OS
 .DS_Store

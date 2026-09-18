@@ -1,15 +1,94 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
-from decimal import Decimal
+import calendar
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
 
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
-from ..errors import NotFoundError, ValidationError
+from ..errors import ConflictError, NotFoundError, ValidationError
 from ..utils.serializers import serialize_record
 from . import notificacoes_service
+
+CENTAVOS = Decimal("0.01")
+
+# Débito que ainda pode ser parcelado (tem saldo e não foi parcelado/quitado).
+STATUS_DEBITO_PENDENTE = ("aberto", "parcialmente_pago", "vencido")
+
+
+def _decimal(valor: Any, campo: str) -> Decimal:
+    try:
+        return Decimal(str(valor))
+    except (InvalidOperation, ValueError) as exc:
+        raise ValidationError(f"Valor inválido para {campo}") from exc
+
+
+def somar_meses(data_base: date, meses: int) -> date:
+    """Mesmo dia `meses` depois; se o mês não tiver o dia, usa o último.
+
+    Sempre parte da data original: 31/01 → 28 ou 29/02 → 31/03 (e não 28/03).
+    """
+    indice = data_base.month - 1 + meses
+    ano = data_base.year + indice // 12
+    mes = indice % 12 + 1
+    dia = min(data_base.day, calendar.monthrange(ano, mes)[1])
+    return date(ano, mes, dia)
+
+
+def calcular_parcelas(
+    valor_total: Decimal,
+    valor_entrada: Decimal,
+    quantidade_parcelas: int,
+    taxa_juros: Decimal,
+    data_primeiro_vencimento: date,
+) -> Dict[str, Any]:
+    """Método `calcularParcelas` da Fig. 4 — função pura, sem banco.
+
+    Os juros (percentual simples) incidem sobre o saldo financiado
+    (`valor_total - valor_entrada`). A última parcela absorve a diferença de
+    arredondamento, então a soma das parcelas é sempre exata.
+    """
+    if quantidade_parcelas < 1:
+        raise ValidationError("A quantidade de parcelas deve ser maior que zero")
+    if valor_total <= 0:
+        raise ValidationError("O valor total deve ser maior que zero")
+    if valor_entrada < 0:
+        raise ValidationError("A entrada não pode ser negativa")
+    if valor_entrada >= valor_total:
+        raise ValidationError("A entrada deve ser menor que o valor total")
+    if taxa_juros < 0:
+        raise ValidationError("A taxa de juros não pode ser negativa")
+
+    valor_financiado = (valor_total - valor_entrada).quantize(CENTAVOS)
+    valor_juros = (valor_financiado * taxa_juros / Decimal("100")).quantize(
+        CENTAVOS, rounding=ROUND_HALF_UP
+    )
+    valor_total_com_juros = valor_financiado + valor_juros
+    valor_parcela = (valor_total_com_juros / Decimal(quantidade_parcelas)).quantize(
+        CENTAVOS, rounding=ROUND_HALF_UP
+    )
+    valor_ultima = valor_total_com_juros - valor_parcela * (quantidade_parcelas - 1)
+    if valor_parcela <= 0 or valor_ultima <= 0:
+        raise ValidationError("Valor muito baixo para essa quantidade de parcelas")
+
+    parcelas = [
+        {
+            "numero_parcela": numero,
+            "valor": valor_ultima if numero == quantidade_parcelas else valor_parcela,
+            "data_vencimento": somar_meses(data_primeiro_vencimento, numero - 1),
+        }
+        for numero in range(1, quantidade_parcelas + 1)
+    ]
+
+    return {
+        "valor_financiado": valor_financiado,
+        "valor_juros": valor_juros,
+        "valor_total_com_juros": valor_total_com_juros,
+        "valor_parcela": valor_parcela,
+        "parcelas": parcelas,
+    }
 
 
 def listar_parcelamentos(
@@ -60,14 +139,18 @@ def buscar_parcelamento(dsn: str, parcelamento_id: int) -> Dict[str, Any]:
         # Busca o parcelamento
         cur.execute(
             """
-            SELECT 
+            SELECT
                 p.*,
                 pac.nome as paciente_nome,
                 pac.telefone as paciente_telefone,
-                d.descricao as debito_descricao
+                d.descricao as debito_descricao,
+                fp.nome as forma_pagamento_nome,
+                (SELECT COALESCE(SUM(valor_pago), 0) FROM parcelas
+                 WHERE parcelamento_id = p.id AND status = 'pago') as total_pago
             FROM parcelamentos p
             LEFT JOIN pacientes pac ON pac.id = p.paciente_id
             LEFT JOIN debitos d ON d.id = p.debito_id
+            LEFT JOIN FormasPagamentos fp ON fp.id = p.forma_pagamento_id
             WHERE p.id = %s
             """,
             (parcelamento_id,),
@@ -105,57 +188,107 @@ def criar_parcelamento(
     dados: Dict[str, Any],
     usuario_id: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Cria um novo parcelamento com suas parcelas."""
-    required = [
-        "paciente_id",
-        "valor_total",
-        "quantidade_parcelas",
-        "data_primeiro_vencimento",
-    ]
-    if not all(field in dados for field in required):
+    """Cria um acordo de parcelamento com suas parcelas.
+
+    - `debito_id` (opcional): parcela o saldo de um débito pendente do paciente
+      (CT-002). O valor do acordo passa a ser o saldo do débito, que fica com
+      status `parcelado` e saldo zero — a dívida continua nas parcelas.
+    - `valor_entrada` (opcional): paga no ato e registrada em `pagamentos`,
+      para entrar na receita. Exige a forma de pagamento.
+    - `forma_pagamento_id`: forma combinada para as parcelas (vai no contrato).
+    """
+    required = ["paciente_id", "quantidade_parcelas", "data_primeiro_vencimento"]
+    if not all(dados.get(field) not in (None, "") for field in required):
         raise ValidationError("Campos obrigatórios faltando")
 
     paciente_id = int(dados["paciente_id"])
-    valor_total = Decimal(str(dados["valor_total"]))
     quantidade_parcelas = int(dados["quantidade_parcelas"])
-    taxa_juros = Decimal(str(dados.get("taxa_juros", 0)))
-    data_primeiro_vencimento = dados["data_primeiro_vencimento"]
-    debito_id = dados.get("debito_id")
+    taxa_juros = _decimal(dados.get("taxa_juros") or 0, "taxa de juros")
+    valor_entrada = _decimal(dados.get("valor_entrada") or 0, "entrada")
+    debito_id = dados.get("debito_id") or None
+    forma_pagamento_id = dados.get("forma_pagamento_id") or None
     observacoes = dados.get("observacoes", "")
 
-    if quantidade_parcelas < 1:
-        raise ValidationError("A quantidade de parcelas deve ser maior que zero")
+    try:
+        data_primeiro_vencimento = date.fromisoformat(
+            str(dados["data_primeiro_vencimento"])[:10]
+        )
+    except ValueError as exc:
+        raise ValidationError("Data do primeiro vencimento inválida") from exc
 
-    if valor_total <= 0:
-        raise ValidationError("O valor total deve ser maior que zero")
-
-    # Calcula valor com juros usando Decimal para precisão
-    valor_juros = valor_total * (taxa_juros / Decimal("100"))
-    valor_total_com_juros = valor_total + valor_juros
-    valor_parcela = valor_total_com_juros / Decimal(quantidade_parcelas)
-
-    # Arredonda para 2 casas decimais usando quantize
-    centavos = Decimal("0.01")
-    valor_parcela = valor_parcela.quantize(centavos)
-    valor_total_com_juros = valor_total_com_juros.quantize(centavos)
+    if valor_entrada > 0 and not forma_pagamento_id:
+        raise ValidationError("Informe a forma de pagamento da entrada")
 
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        # Verifica se o paciente existe
         cur.execute("SELECT id FROM pacientes WHERE id = %s", (paciente_id,))
         if not cur.fetchone():
             raise NotFoundError("Paciente não encontrado")
 
-        # Cria o parcelamento
+        forma = None
+        if forma_pagamento_id:
+            cur.execute(
+                "SELECT id, codigo FROM FormasPagamentos WHERE id = %s",
+                (forma_pagamento_id,),
+            )
+            forma = cur.fetchone()
+            if not forma:
+                raise ValidationError("Forma de pagamento inválida")
+
+        if debito_id:
+            # FOR UPDATE: dois parcelamentos simultâneos do mesmo débito não
+            # passam ambos pela checagem.
+            cur.execute(
+                """
+                SELECT id, paciente_id, saldo_devedor, status
+                FROM debitos WHERE id = %s
+                FOR UPDATE
+                """,
+                (debito_id,),
+            )
+            debito = cur.fetchone()
+            if not debito:
+                raise NotFoundError("Débito não encontrado")
+            if debito["paciente_id"] != paciente_id:
+                raise ValidationError("O débito não pertence a este paciente")
+            if debito["status"] == "parcelado":
+                raise ConflictError("Este débito já está parcelado")
+            if debito["status"] not in STATUS_DEBITO_PENDENTE or debito[
+                "saldo_devedor"
+            ] <= 0:
+                raise ValidationError("Este débito não tem saldo em aberto")
+
+            saldo = Decimal(str(debito["saldo_devedor"]))
+            informado = dados.get("valor_total")
+            if informado not in (None, "") and _decimal(informado, "valor total") != saldo:
+                raise ValidationError(
+                    "O valor do parcelamento deve ser o saldo do débito "
+                    f"({notificacoes_service.formatar_moeda(saldo)})"
+                )
+            valor_total = saldo
+        else:
+            if dados.get("valor_total") in (None, ""):
+                raise ValidationError("Informe o valor total")
+            valor_total = _decimal(dados["valor_total"], "valor total")
+
+        calculo = calcular_parcelas(
+            valor_total,
+            valor_entrada,
+            quantidade_parcelas,
+            taxa_juros,
+            data_primeiro_vencimento,
+        )
+
         cur.execute(
             """
             INSERT INTO parcelamentos (
                 paciente_id, debito_id, valor_total, quantidade_parcelas,
                 taxa_juros, valor_parcela, valor_total_com_juros,
-                data_primeiro_vencimento, observacoes, criado_por
+                data_primeiro_vencimento, observacoes, criado_por,
+                valor_entrada, forma_pagamento_id
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING *
             """,
             (
@@ -164,32 +297,19 @@ def criar_parcelamento(
                 valor_total,
                 quantidade_parcelas,
                 taxa_juros,
-                valor_parcela,
-                valor_total_com_juros,
+                calculo["valor_parcela"],
+                calculo["valor_total_com_juros"],
                 data_primeiro_vencimento,
                 observacoes,
                 usuario_id,
+                valor_entrada,
+                forma_pagamento_id,
             ),
         )
         parcelamento = cur.fetchone()
         parcelamento_id = parcelamento["id"]
 
-        # Cria as parcelas
-        if isinstance(data_primeiro_vencimento, str):
-            data_venc = date.fromisoformat(data_primeiro_vencimento)
-        else:
-            data_venc = data_primeiro_vencimento
-
-        centavos = Decimal("0.01")
-        for i in range(1, quantidade_parcelas + 1):
-            # Ajusta valor da última parcela para compensar arredondamentos
-            valor_parcela_atual = valor_parcela
-            if i == quantidade_parcelas:
-                # Soma das parcelas anteriores
-                soma_anteriores = valor_parcela * Decimal(quantidade_parcelas - 1)
-                valor_parcela_atual = valor_total_com_juros - soma_anteriores
-                valor_parcela_atual = valor_parcela_atual.quantize(centavos)
-
+        for parcela in calculo["parcelas"]:
             cur.execute(
                 """
                 INSERT INTO parcelas (
@@ -197,26 +317,102 @@ def criar_parcelamento(
                 )
                 VALUES (%s, %s, %s, %s)
                 """,
-                (parcelamento_id, i, valor_parcela_atual, data_venc),
+                (
+                    parcelamento_id,
+                    parcela["numero_parcela"],
+                    parcela["valor"],
+                    parcela["data_vencimento"],
+                ),
             )
 
-            # Próximo mês
-            mes = data_venc.month + 1
-            ano = data_venc.year
-            if mes > 12:
-                mes = 1
-                ano += 1
-
-            # Ajusta dia se necessário (ex: dia 31 em fevereiro)
-            dia = min(
-                data_venc.day, 28 if mes == 2 else 30 if mes in [4, 6, 9, 11] else 31
+        if debito_id:
+            cur.execute(
+                """
+                UPDATE debitos
+                SET status = 'parcelado', saldo_devedor = 0
+                WHERE id = %s
+                """,
+                (debito_id,),
             )
-            data_venc = date(ano, mes, dia)
+
+        if valor_entrada > 0:
+            # debito_id fica NULL de propósito: o trigger atualizar_saldo_debito
+            # descontaria a entrada de um saldo que acabou de ir para as parcelas.
+            is_permuta = forma["codigo"] == "permuta"
+            cur.execute(
+                """
+                INSERT INTO pagamentos
+                    (debito_id, parcelamento_id, paciente_id, valor_pagamento,
+                     tipo_pagamento, data_pagamento, recebido_por, observacoes,
+                     is_permuta, descricao_permuta, forma_pagamento_id)
+                VALUES (NULL, %s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s, %s)
+                """,
+                (
+                    parcelamento_id,
+                    paciente_id,
+                    valor_entrada,
+                    forma["codigo"],
+                    usuario_id,
+                    f"Entrada do parcelamento #{parcelamento_id}",
+                    is_permuta,
+                    f"Entrada do parcelamento #{parcelamento_id}" if is_permuta else None,
+                    forma_pagamento_id,
+                ),
+            )
 
     return {
         "mensagem": "Parcelamento criado com sucesso",
         "parcelamento": serialize_record(parcelamento),
     }
+
+
+def _sincronizar_debito_quitado(cur, parcelamento_id: int) -> None:
+    """Parcelamento quitado → o débito que o originou também está pago."""
+    cur.execute(
+        """
+        UPDATE debitos d
+        SET status = 'pago'
+        FROM parcelamentos p
+        WHERE p.id = %s AND d.id = p.debito_id AND d.status = 'parcelado'
+        """,
+        (parcelamento_id,),
+    )
+
+
+def _restaurar_debito(cur, parcelamento: Dict[str, Any]) -> None:
+    """Cancelamento: o que não foi pago no acordo volta a ser saldo do débito.
+
+    Saldo = valor do acordo − entrada − tudo o que foi pago nas parcelas. Os
+    juros já pagos abatem o principal: um acordo desfeito não cobra juros.
+    """
+    cur.execute(
+        """
+        SELECT COALESCE(SUM(valor_pago), 0) AS pago
+        FROM parcelas
+        WHERE parcelamento_id = %s AND status = 'pago'
+        """,
+        (parcelamento["id"],),
+    )
+    pago = Decimal(str(cur.fetchone()["pago"]))
+    saldo = max(
+        Decimal(str(parcelamento["valor_total"]))
+        - Decimal(str(parcelamento.get("valor_entrada") or 0))
+        - pago,
+        Decimal("0"),
+    )
+    cur.execute(
+        """
+        UPDATE debitos
+        SET saldo_devedor = %(saldo)s,
+            status = CASE
+                WHEN %(saldo)s <= 0 THEN 'pago'::status_debito
+                WHEN %(saldo)s < valor_total THEN 'parcialmente_pago'::status_debito
+                ELSE 'aberto'::status_debito
+            END
+        WHERE id = %(debito_id)s AND status = 'parcelado'
+        """,
+        {"saldo": saldo, "debito_id": parcelamento["debito_id"]},
+    )
 
 
 def pagar_parcela(
@@ -291,6 +487,21 @@ def pagar_parcela(
         if contagem["total"] == contagem["pagas"]:
             cur.execute(
                 "UPDATE parcelamentos SET status = 'quitado' WHERE id = %s",
+                (parcelamento_id,),
+            )
+            _sincronizar_debito_quitado(cur, parcelamento_id)
+        else:
+            # Pagou a(s) atrasada(s): o acordo volta a estar em dia.
+            cur.execute(
+                """
+                UPDATE parcelamentos p
+                SET status = 'ativo'
+                WHERE p.id = %s AND p.status = 'inadimplente'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM parcelas pa
+                      WHERE pa.parcelamento_id = p.id AND pa.status = 'vencido'
+                  )
+                """,
                 (parcelamento_id,),
             )
 
@@ -382,6 +593,7 @@ def quitar_parcelamento(
             (parcelamento_id,),
         )
         parcelamento_atualizado = cur.fetchone()
+        _sincronizar_debito_quitado(cur, parcelamento_id)
 
     return {
         "mensagem": "Parcelamento quitado com sucesso",
@@ -430,6 +642,9 @@ def cancelar_parcelamento(
             (parcelamento_id,),
         )
         parcelamento_atualizado = cur.fetchone()
+
+        if parcelamento["debito_id"]:
+            _restaurar_debito(cur, parcelamento)
 
     return {
         "mensagem": "Parcelamento cancelado com sucesso",

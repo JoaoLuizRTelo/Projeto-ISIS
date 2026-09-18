@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from flask import Blueprint, current_app, jsonify, request
+from io import BytesIO
 
-from ..services import parcelamentos_service
+from flask import Blueprint, current_app, jsonify, request, send_file
+
+from ..services import contratos_service, parcelamentos_service
 from ..utils.auth import PERFIS_FINANCEIRO, require_role, require_token
 
 bp = Blueprint("parcelamentos", __name__, url_prefix="/api/parcelamentos")
@@ -32,6 +34,23 @@ def buscar_parcelamento(parcelamento_id: int):
         parcelamento_id,
     )
     return jsonify(resultado), 200
+
+
+@bp.route("/<int:parcelamento_id>/contrato", methods=["GET"])
+@require_role(*PERFIS_FINANCEIRO)
+def gerar_contrato(parcelamento_id: int):
+    """Contrato do acordo em PDF — gerador de contratos (objetivo 1.2.2)."""
+    pdf, nome_arquivo = contratos_service.gerar_contrato_parcelamento(
+        current_app.config["DATABASE_URL"],
+        parcelamento_id,
+        contratos_service.dados_clinica(current_app.config),
+    )
+    return send_file(
+        BytesIO(pdf),
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=nome_arquivo,
+    )
 
 
 @bp.route("", methods=["POST"])

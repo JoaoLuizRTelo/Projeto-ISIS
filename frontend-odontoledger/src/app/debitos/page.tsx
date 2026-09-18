@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { odontoledgerApi } from "@/lib/api";
+import {
+  ROTULO_STATUS_DEBITO,
+  badgeStatusDebito,
+  debitoPendente,
+  rotuloStatusDebito,
+} from "@/lib/statusDebito";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -42,13 +49,6 @@ const fmtData = (d: string) => {
   if (!d) return "—";
   const [ano, mes, dia] = d.split("T")[0].split("-");
   return `${dia}/${mes}/${ano}`;
-};
-
-const statusBadge: Record<string, string> = {
-  pendente: "bg-yellow-100 text-yellow-700",
-  pago: "bg-green-100 text-green-700",
-  vencido: "bg-red-100 text-red-700",
-  cancelado: "bg-slate-100 text-slate-500",
 };
 
 const novoVazio = (): NovoDebito => ({
@@ -183,7 +183,7 @@ export default function GestaoDebitosPage() {
   });
 
   const totalEmAberto = debitos
-    .filter((d) => d.status !== "pago" && d.status !== "cancelado")
+    .filter(debitoPendente)
     .reduce((acc, d) => acc + d.saldo_devedor, 0);
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -415,10 +415,11 @@ export default function GestaoDebitosPage() {
             className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
           >
             <option value="todos">Todos os status</option>
-            <option value="pendente">Pendente</option>
-            <option value="vencido">Vencido</option>
-            <option value="pago">Pago</option>
-            <option value="cancelado">Cancelado</option>
+            {Object.entries(ROTULO_STATUS_DEBITO).map(([valor, rotulo]) => (
+              <option key={valor} value={valor}>
+                {rotulo}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -459,9 +460,9 @@ export default function GestaoDebitosPage() {
                       )}
                     </p>
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[d.status] ?? "bg-slate-100 text-slate-600"}`}
+                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${badgeStatusDebito(d.status)}`}
                     >
-                      {d.status}
+                      {rotuloStatusDebito(d.status)}
                     </span>
                   </div>
                   {/* Metadados */}
@@ -475,13 +476,24 @@ export default function GestaoDebitosPage() {
                     )}
                   </div>
                 </div>
-                <p
-                  className={`text-base font-bold shrink-0 ${
-                    d.status === "pago" ? "text-green-600" : "text-red-600"
-                  }`}
-                >
-                  {fmt(d.saldo_devedor)}
-                </p>
+                <div className="shrink-0 flex flex-col items-end gap-1.5">
+                  <p
+                    className={`text-base font-bold ${
+                      debitoPendente(d) ? "text-red-600" : "text-green-600"
+                    }`}
+                  >
+                    {fmt(d.saldo_devedor)}
+                  </p>
+                  {/* CT-002: selecionar o débito → criar parcelamento */}
+                  {podeFinanceiro && debitoPendente(d) && (
+                    <Link
+                      href={`/parcelamentos?paciente_id=${d.paciente_id}&debito_id=${d.id}`}
+                      className="text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors"
+                    >
+                      Parcelar
+                    </Link>
+                  )}
+                </div>
               </div>
             ))}
           </div>

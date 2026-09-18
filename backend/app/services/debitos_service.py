@@ -223,6 +223,11 @@ def registrar_pagamento(
         if debito["status"] == "pago":
             raise ValidationError("Este débito já está quitado")
 
+        if debito["status"] == "parcelado":
+            raise ValidationError(
+                "Este débito foi parcelado — registre o pagamento nas parcelas"
+            )
+
         if valor_pago > float(debito["saldo_devedor"]):
             raise ValidationError("O valor pago não pode ser maior que o saldo devedor")
 

@@ -88,7 +88,7 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         cur.execute(
             """
             SELECT * FROM debitos
-            WHERE paciente_id = %s AND status != 'pago'
+            WHERE paciente_id = %s AND status NOT IN ('pago', 'parcelado')
             ORDER BY data_vencimento DESC
             """,
             (paciente_id,),

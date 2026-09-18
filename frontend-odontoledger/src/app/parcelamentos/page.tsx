@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { odontoledgerApi } from "@/lib/api";
+import {
+  abrirBlob,
+  abrirJanelaDeEspera,
+  mensagemDeErro,
+  nomeDoArquivo,
+} from "@/lib/download";
+import { debitoPendente } from "@/lib/statusDebito";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -27,12 +35,24 @@ interface Parcela {
   forma_pagamento_nome: string | null;
 }
 
+interface DebitoPendente {
+  id: number;
+  descricao: string;
+  saldo_devedor: number;
+  data_vencimento: string;
+  status: string;
+}
+
 interface Parcelamento {
   id: number;
   paciente_id: number;
   paciente_nome: string;
+  debito_id: number | null;
   debito_descricao: string | null;
   valor_total: number;
+  valor_entrada: number;
+  forma_pagamento_id: number | null;
+  forma_pagamento_nome?: string | null;
   quantidade_parcelas: number;
   taxa_juros: number;
   valor_parcela: number;
@@ -49,7 +69,10 @@ interface Parcelamento {
 
 interface NovoParcelamento {
   paciente_id: string;
+  debito_id: string;
   valor_total: string;
+  valor_entrada: string;
+  forma_pagamento_id: string;
   quantidade_parcelas: string;
   taxa_juros: string;
   data_primeiro_vencimento: string;
@@ -85,17 +108,36 @@ const statusParcelaBadge: Record<string, string> = {
 
 const formVazio = (): NovoParcelamento => ({
   paciente_id: "",
+  debito_id: "",
   valor_total: "",
+  valor_entrada: "",
+  forma_pagamento_id: "",
   quantidade_parcelas: "",
   taxa_juros: "0",
   data_primeiro_vencimento: "",
   observacoes: "",
 });
 
+const arredondar = (v: number) => Math.round(v * 100) / 100;
+
 // ── Componente ────────────────────────────────────────────────────────────────
 
+// useSearchParams exige um limite de Suspense no Next 16.
 export default function ParcelamentosPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-slate-500">Carregando...</div>
+      }
+    >
+      <ParcelamentosConteudo />
+    </Suspense>
+  );
+}
+
+function ParcelamentosConteudo() {
   const { podeFinanceiro } = usePermissoes();
+  const searchParams = useSearchParams();
   const [parcelamentos, setParcelamentos] = useState<Parcelamento[]>([]);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [formasPagamento, setFormasPagamento] = useState<FormaPagamento[]>([]);
@@ -125,6 +167,11 @@ export default function ParcelamentosPage() {
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [filtroBusca, setFiltroBusca] = useState("");
 
+  // Débitos pendentes do paciente escolhido — parcelar um débito (CT-002)
+  const [debitosPaciente, setDebitosPaciente] = useState<DebitoPendente[]>([]);
+  const [gerandoContrato, setGerandoContrato] = useState(false);
+  const preenchidoPelaUrl = useRef(false);
+
   // ── Carregamento ───────────────────────────────────────────────────────────
 
   const carregarDados = useCallback(async () => {
@@ -149,6 +196,47 @@ export default function ParcelamentosPage() {
     carregarDados();
   }, [carregarDados]);
 
+  const carregarDebitosPaciente = useCallback(
+    async (pacienteId: number): Promise<DebitoPendente[]> => {
+      try {
+        const res = await odontoledgerApi.debitos.listarPorPaciente(pacienteId);
+        const pendentes: DebitoPendente[] = (res.data.debitos ?? []).filter(
+          debitoPendente,
+        );
+        setDebitosPaciente(pendentes);
+        return pendentes;
+      } catch {
+        setDebitosPaciente([]);
+        return [];
+      }
+    },
+    [],
+  );
+
+  // Vindo de "Parcelar" em /debitos: abre o formulário com paciente e débito.
+  useEffect(() => {
+    if (preenchidoPelaUrl.current || pacientes.length === 0) return;
+    const pacienteId = searchParams.get("paciente_id");
+    if (!pacienteId) return;
+    preenchidoPelaUrl.current = true;
+
+    const paciente = pacientes.find((p) => String(p.id) === pacienteId);
+    if (!paciente) return;
+    const debitoId = searchParams.get("debito_id");
+
+    carregarDebitosPaciente(paciente.id).then((pendentes) => {
+      const debito = pendentes.find((d) => String(d.id) === debitoId);
+      setShowForm(true);
+      setBuscaPaciente(paciente.nome);
+      setForm((prev) => ({
+        ...prev,
+        paciente_id: String(paciente.id),
+        debito_id: debito ? String(debito.id) : "",
+        valor_total: debito ? String(debito.saldo_devedor) : prev.valor_total,
+      }));
+    });
+  }, [pacientes, searchParams, carregarDebitosPaciente]);
+
   const mostrarSucesso = (msg: string) => {
     setSucesso(msg);
     setTimeout(() => setSucesso(null), 3500);
@@ -163,8 +251,19 @@ export default function ParcelamentosPage() {
     : [];
 
   const selecionarPaciente = (p: Paciente) => {
-    setForm((prev) => ({ ...prev, paciente_id: String(p.id) }));
+    setForm((prev) => ({ ...prev, paciente_id: String(p.id), debito_id: "" }));
     setBuscaPaciente(p.nome);
+    carregarDebitosPaciente(p.id);
+  };
+
+  // Parcelar um débito: o valor do acordo é o saldo dele.
+  const selecionarDebito = (debitoId: string) => {
+    const debito = debitosPaciente.find((d) => String(d.id) === debitoId);
+    setForm((prev) => ({
+      ...prev,
+      debito_id: debitoId,
+      valor_total: debito ? String(debito.saldo_devedor) : prev.valor_total,
+    }));
   };
 
   // ── Submissão do formulário ────────────────────────────────────────────────
@@ -175,12 +274,26 @@ export default function ParcelamentosPage() {
       setErro("Selecione um paciente.");
       return;
     }
+    const entrada = parseFloat(form.valor_entrada || "0");
+    if (entrada > 0 && !form.forma_pagamento_id) {
+      setErro("Informe a forma de pagamento da entrada.");
+      return;
+    }
+    if (entrada >= parseFloat(form.valor_total || "0")) {
+      setErro("A entrada deve ser menor que o valor total.");
+      return;
+    }
     setSalvando(true);
     setErro(null);
     try {
       await odontoledgerApi.parcelamentos.criar({
         paciente_id: Number(form.paciente_id),
+        debito_id: form.debito_id ? Number(form.debito_id) : undefined,
         valor_total: parseFloat(form.valor_total),
+        valor_entrada: entrada > 0 ? entrada : undefined,
+        forma_pagamento_id: form.forma_pagamento_id
+          ? Number(form.forma_pagamento_id)
+          : undefined,
         quantidade_parcelas: parseInt(form.quantidade_parcelas),
         taxa_juros: parseFloat(form.taxa_juros || "0"),
         data_primeiro_vencimento: form.data_primeiro_vencimento,
@@ -188,6 +301,7 @@ export default function ParcelamentosPage() {
       });
       setForm(formVazio());
       setBuscaPaciente("");
+      setDebitosPaciente([]);
       setShowForm(false);
       mostrarSucesso("Parcelamento criado com sucesso.");
       await carregarDados();
@@ -221,7 +335,12 @@ export default function ParcelamentosPage() {
   const abrirPagamentoParcela = (parcela: Parcela) => {
     setParcelaPagamento(parcela);
     setValorPago(String(parcela.valor));
-    setFormaPagamentoId("");
+    // Já vem com a forma combinada no acordo; continua editável.
+    setFormaPagamentoId(
+      parcelamentoSelecionado?.forma_pagamento_id
+        ? String(parcelamentoSelecionado.forma_pagamento_id)
+        : "",
+    );
   };
 
   const fecharPagamentoParcela = () => {
@@ -288,11 +407,10 @@ export default function ParcelamentosPage() {
 
   const handleCancelar = async () => {
     if (!parcelamentoSelecionado) return;
-    if (
-      !confirm(
-        "Deseja cancelar este parcelamento? As parcelas pendentes serão canceladas.",
-      )
-    ) {
+    const aviso = parcelamentoSelecionado.debito_id
+      ? "Deseja cancelar este parcelamento? As parcelas pendentes serão canceladas e o valor não pago volta a ser saldo do débito."
+      : "Deseja cancelar este parcelamento? As parcelas pendentes serão canceladas.";
+    if (!confirm(aviso)) {
       return;
     }
     setSalvando(true);
@@ -306,6 +424,33 @@ export default function ParcelamentosPage() {
       setErro(err.response?.data?.erro ?? "Erro ao cancelar parcelamento.");
     } finally {
       setSalvando(false);
+    }
+  };
+
+  // ── Gerar contrato (objetivo 1.2.2 do TCC) ─────────────────────────────────
+
+  const handleGerarContrato = async () => {
+    if (!parcelamentoSelecionado) return;
+    const id = parcelamentoSelecionado.id;
+    // Aberta no clique; depois do await o navegador bloquearia o pop-up.
+    const janela = abrirJanelaDeEspera("Gerando contrato...");
+    setGerandoContrato(true);
+    setErro(null);
+    try {
+      const res = await odontoledgerApi.parcelamentos.contrato(id);
+      abrirBlob(
+        res.data,
+        nomeDoArquivo(
+          res.headers["content-disposition"],
+          `contrato_parcelamento_${id}.pdf`,
+        ),
+        janela,
+      );
+    } catch (err) {
+      janela?.close();
+      setErro(await mensagemDeErro(err, "Erro ao gerar o contrato."));
+    } finally {
+      setGerandoContrato(false);
     }
   };
 
@@ -327,14 +472,26 @@ export default function ParcelamentosPage() {
 
   // ── Cálculo de preview ─────────────────────────────────────────────────────
 
+  // Espelha `calcular_parcelas` do backend: juros sobre o saldo financiado.
   const calcularPreview = () => {
     const valor = parseFloat(form.valor_total) || 0;
+    const entrada = parseFloat(form.valor_entrada) || 0;
     const parcelas = parseInt(form.quantidade_parcelas) || 1;
     const juros = parseFloat(form.taxa_juros) || 0;
-    const valorJuros = valor * (juros / 100);
-    const total = valor + valorJuros;
-    const valorParcela = total / parcelas;
-    return { valor, parcelas, juros, valorJuros, total, valorParcela };
+    const financiado = arredondar(valor - entrada);
+    const valorJuros = arredondar(financiado * (juros / 100));
+    const total = arredondar(financiado + valorJuros);
+    const valorParcela = arredondar(total / parcelas);
+    return {
+      valor,
+      entrada,
+      financiado,
+      parcelas,
+      juros,
+      valorJuros,
+      total,
+      valorParcela,
+    };
   };
 
   const preview = calcularPreview();
@@ -436,7 +593,12 @@ export default function ParcelamentosPage() {
                   value={buscaPaciente}
                   onChange={(e) => {
                     setBuscaPaciente(e.target.value);
-                    setForm((prev) => ({ ...prev, paciente_id: "" }));
+                    setForm((prev) => ({
+                      ...prev,
+                      paciente_id: "",
+                      debito_id: "",
+                    }));
+                    setDebitosPaciente([]);
                   }}
                   required={!form.paciente_id}
                   className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
@@ -463,6 +625,47 @@ export default function ParcelamentosPage() {
                 )}
               </div>
 
+              {/* Débito a parcelar (CT-002) */}
+              {form.paciente_id && (
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="debito-a-parcelar"
+                    className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
+                  >
+                    Débito a parcelar
+                  </label>
+                  {debitosPaciente.length > 0 ? (
+                    <select
+                      id="debito-a-parcelar"
+                      value={form.debito_id}
+                      onChange={(e) => selecionarDebito(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                    >
+                      <option value="">
+                        Nenhum — acordo avulso (informar o valor)
+                      </option>
+                      {debitosPaciente.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.descricao} — saldo {fmt(d.saldo_devedor)} (vence{" "}
+                          {fmtData(d.data_vencimento)})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className="text-sm text-slate-500">
+                      Este paciente não tem débito pendente — o acordo será
+                      avulso.
+                    </p>
+                  )}
+                  {form.debito_id && (
+                    <p className="text-xs text-slate-500 mt-1">
+                      O saldo do débito passa para as parcelas e o débito fica
+                      como &quot;parcelado&quot;.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Valor Total */}
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
@@ -485,9 +688,48 @@ export default function ParcelamentosPage() {
                       }))
                     }
                     required
+                    readOnly={Boolean(form.debito_id)}
+                    title={
+                      form.debito_id
+                        ? "Valor definido pelo saldo do débito"
+                        : undefined
+                    }
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50 read-only:bg-slate-100 read-only:text-slate-600"
+                  />
+                </div>
+              </div>
+
+              {/* Entrada */}
+              <div>
+                <label
+                  htmlFor="valor-entrada"
+                  className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
+                >
+                  Entrada (R$)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
+                    R$
+                  </span>
+                  <input
+                    id="valor-entrada"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0,00"
+                    value={form.valor_entrada}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        valor_entrada: e.target.value,
+                      }))
+                    }
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
                   />
                 </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Paga no ato; entra na receita do dia.
+                </p>
               </div>
 
               {/* Quantidade de Parcelas */}
@@ -536,6 +778,38 @@ export default function ParcelamentosPage() {
                     %
                   </span>
                 </div>
+              </div>
+
+              {/* Forma de pagamento combinada */}
+              <div>
+                <label
+                  htmlFor="forma-pagamento-acordo"
+                  className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
+                >
+                  Forma de Pagamento
+                  {parseFloat(form.valor_entrada || "0") > 0 && (
+                    <span className="text-red-500"> *</span>
+                  )}
+                </label>
+                <select
+                  id="forma-pagamento-acordo"
+                  value={form.forma_pagamento_id}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      forma_pagamento_id: e.target.value,
+                    }))
+                  }
+                  required={parseFloat(form.valor_entrada || "0") > 0}
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                >
+                  <option value="">A combinar</option>
+                  {formasPagamento.map((fp) => (
+                    <option key={fp.id} value={fp.id}>
+                      {fp.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Data Primeiro Vencimento */}
@@ -589,6 +863,22 @@ export default function ParcelamentosPage() {
                         {fmt(preview.valor)}
                       </p>
                     </div>
+                    {preview.entrada > 0 && (
+                      <>
+                        <div>
+                          <p className="text-slate-500 text-xs">Entrada</p>
+                          <p className="font-semibold text-slate-800">
+                            {fmt(preview.entrada)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-500 text-xs">Financiado</p>
+                          <p className="font-semibold text-slate-800">
+                            {fmt(preview.financiado)}
+                          </p>
+                        </div>
+                      </>
+                    )}
                     <div>
                       <p className="text-slate-500 text-xs">
                         Juros ({preview.juros}%)
@@ -621,6 +911,7 @@ export default function ParcelamentosPage() {
                   setShowForm(false);
                   setForm(formVazio());
                   setBuscaPaciente("");
+                  setDebitosPaciente([]);
                 }}
                 className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors"
               >
@@ -831,6 +1122,36 @@ export default function ParcelamentosPage() {
                     </div>
                   </div>
 
+                  {(parcelamentoSelecionado.valor_entrada > 0 ||
+                    parcelamentoSelecionado.forma_pagamento_nome ||
+                    parcelamentoSelecionado.debito_descricao) && (
+                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+                      {parcelamentoSelecionado.debito_descricao && (
+                        <span>
+                          Débito:{" "}
+                          <span className="font-medium text-slate-800">
+                            {parcelamentoSelecionado.debito_descricao}
+                          </span>
+                        </span>
+                      )}
+                      {parcelamentoSelecionado.valor_entrada > 0 && (
+                        <span>
+                          Entrada:{" "}
+                          <span className="font-medium text-slate-800">
+                            {fmt(parcelamentoSelecionado.valor_entrada)}
+                          </span>
+                        </span>
+                      )}
+                      <span>
+                        Forma de pagamento:{" "}
+                        <span className="font-medium text-slate-800">
+                          {parcelamentoSelecionado.forma_pagamento_nome ??
+                            "a combinar"}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+
                   {parcelamentoSelecionado.observacoes && (
                     <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
                       <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1">
@@ -904,24 +1225,49 @@ export default function ParcelamentosPage() {
             </div>
 
             {/* Footer com ações */}
-            {podeFinanceiro &&
-            (parcelamentoSelecionado.status === "ativo" ||
-              parcelamentoSelecionado.status === "inadimplente") ? (
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+            {podeFinanceiro && parcelamentoSelecionado.status !== "cancelado" ? (
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <button
-                  onClick={handleCancelar}
-                  disabled={salvando}
-                  className="px-4 py-2 text-red-600 hover:text-red-800 text-sm font-medium transition-colors disabled:opacity-50"
+                  onClick={handleGerarContrato}
+                  disabled={gerandoContrato}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-medium transition-colors disabled:opacity-50"
                 >
-                  Cancelar Parcelamento
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                  {gerandoContrato ? "Gerando..." : "Gerar contrato"}
                 </button>
-                <button
-                  onClick={handleQuitar}
-                  disabled={salvando}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
-                >
-                  Quitar Tudo
-                </button>
+
+                {(parcelamentoSelecionado.status === "ativo" ||
+                  parcelamentoSelecionado.status === "inadimplente") && (
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleCancelar}
+                      disabled={salvando}
+                      className="px-4 py-2 text-red-600 hover:text-red-800 text-sm font-medium transition-colors disabled:opacity-50"
+                    >
+                      Cancelar Parcelamento
+                    </button>
+                    <button
+                      onClick={handleQuitar}
+                      disabled={salvando}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+                    >
+                      Quitar Tudo
+                    </button>
+                  </div>
+                )}
               </div>
             ) : null}
           </div>
