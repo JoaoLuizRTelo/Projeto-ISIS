@@ -800,7 +800,8 @@ function ParcelamentosConteudo() {
                       forma_pagamento_id: e.target.value,
                     }))
                   }
-                  required={parseFloat(form.valor_entrada || "0") > 0}
+                  // Sem `required`: a validação nativa do navegador barrava o
+                  // envio antes de handleSubmit mostrar a mensagem da página.
                   className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
                 >
                   <option value="">A combinar</option>
