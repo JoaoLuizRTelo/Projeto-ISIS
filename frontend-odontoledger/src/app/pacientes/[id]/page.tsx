@@ -49,6 +49,8 @@ interface Agendamento {
 interface DetalhesPaciente {
   paciente: Paciente;
   debitos: Debito[];
+  // `valorTotalDebito` da Fig. 4 — derivado de SUM(saldo_devedor) no backend.
+  valor_total_debito: number;
   agendamentos: Agendamento[];
   historico: RegistroHistorico[];
 }
@@ -177,7 +179,7 @@ export default function DetalhePacientePage() {
     );
 
   const { paciente, debitos, agendamentos, historico } = dados;
-  const totalDevido = debitos.reduce((acc, d) => acc + d.saldo_devedor, 0);
+  const totalDevido = dados.valor_total_debito ?? 0;
 
   return (
     <div className="bg-slate-50 p-6">

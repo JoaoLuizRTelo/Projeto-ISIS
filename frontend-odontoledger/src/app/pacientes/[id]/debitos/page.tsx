@@ -10,6 +10,12 @@ import {
   debitoPendente,
   rotuloStatusDebito,
 } from "@/lib/statusDebito";
+import {
+  DebitoDuplicado,
+  DecisaoDebitoDuplicado,
+  extrairDebitoDuplicado,
+} from "@/lib/debitoDuplicado";
+import { DebitoDuplicadoDialog } from "@/components/DebitoDuplicadoDialog";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -70,6 +76,7 @@ export default function GerenciarDebitosPage() {
 
   const [nomePaciente, setNomePaciente] = useState<string>("");
   const [debitos, setDebitos] = useState<Debito[]>([]);
+  const [totalDevido, setTotalDevido] = useState(0);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -78,6 +85,7 @@ export default function GerenciarDebitosPage() {
   const [mostrarForm, setMostrarForm] = useState(false);
   const [novoDebito, setNovoDebito] = useState<NovoDebito>(novoDebitoVazio());
   const [salvandoNovo, setSalvandoNovo] = useState(false);
+  const [duplicado, setDuplicado] = useState<DebitoDuplicado | null>(null);
 
   // Edição inline
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -102,6 +110,9 @@ export default function GerenciarDebitosPage() {
       ]);
       setNomePaciente(resPac.data.paciente?.nome ?? "");
       setDebitos(resDebitos.data.debitos ?? []);
+      // `valorTotalDebito` da Fig. 4: derivado no backend (SUM do saldo
+      // devedor), não recalculado aqui.
+      setTotalDevido(resDebitos.data.valor_total_debito ?? 0);
       setFormasPagamento(resFormas.data ?? []);
     } catch {
       setErro("Erro ao carregar dados.");
@@ -125,26 +136,44 @@ export default function GerenciarDebitosPage() {
     setNovoDebito((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const salvarNovoDebito = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Passo 6 da Fig. 3: o backend recusa com 409 quando o paciente já tem
+  // pendência; a segunda tentativa leva a decisão (somar ou débito separado).
+  const enviarNovoDebito = async (decisao?: DecisaoDebitoDuplicado) => {
     setSalvandoNovo(true);
     setErro(null);
     try {
-      await odontoledgerApi.debitos.criar({
+      const { data } = await odontoledgerApi.debitos.criar({
         paciente_id: Number(id),
         descricao: novoDebito.descricao,
         valor_total: parseFloat(novoDebito.valor_total),
         data_vencimento: novoDebito.data_vencimento,
+        ...(decisao ?? {}),
       });
+      setDuplicado(null);
       setNovoDebito(novoDebitoVazio());
       setMostrarForm(false);
-      mostrarSucesso("Débito adicionado com sucesso.");
+      mostrarSucesso(
+        data?.incrementado
+          ? "Débito existente aumentado com sucesso."
+          : "Débito adicionado com sucesso.",
+      );
       await carregarDebitos();
     } catch (err: any) {
+      const pendencia = extrairDebitoDuplicado(err);
+      if (pendencia) {
+        setDuplicado(pendencia);
+        return;
+      }
+      setDuplicado(null);
       setErro(err.response?.data?.erro ?? "Erro ao criar débito.");
     } finally {
       setSalvandoNovo(false);
     }
+  };
+
+  const salvarNovoDebito = (e: React.FormEvent) => {
+    e.preventDefault();
+    void enviarNovoDebito();
   };
 
   // ── Edição ─────────────────────────────────────────────────────────────────
@@ -272,10 +301,6 @@ export default function GerenciarDebitosPage() {
       setSalvandoEdicao(false);
     }
   };
-
-  const totalDevido = debitos
-    .filter(debitoPendente)
-    .reduce((acc, d) => acc + d.saldo_devedor, 0);
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -739,6 +764,14 @@ export default function GerenciarDebitosPage() {
           </div>
         )}
       </div>
+
+      <DebitoDuplicadoDialog
+        dados={duplicado}
+        valorNovo={parseFloat(novoDebito.valor_total) || 0}
+        salvando={salvandoNovo}
+        onDecidir={(decisao) => void enviarNovoDebito(decisao)}
+        onCancelar={() => setDuplicado(null)}
+      />
     </div>
   );
 }

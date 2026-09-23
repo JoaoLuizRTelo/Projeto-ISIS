@@ -8,6 +8,7 @@ from psycopg2.extras import RealDictCursor
 from ..db import get_connection
 from ..errors import ConflictError, NotFoundError, ValidationError
 from ..utils.serializers import serialize_record
+from . import debitos_service
 
 
 def list_pacientes(
@@ -108,11 +109,18 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         )
         agendamentos = cur.fetchall()
 
+        # `valorTotalDebito` da Fig. 4: derivado de SUM(saldo_devedor), sem
+        # coluna redundante em `pacientes` (ver debitos_service).
+        valor_total_debito = debitos_service.calcular_valor_total_debito(
+            cur, paciente_id
+        )
+
     return serialize_record(
         {
             "paciente": paciente,
             "historico": historico,
             "debitos": debitos,
+            "valor_total_debito": valor_total_debito,
             "agendamentos": agendamentos,
         }
     )

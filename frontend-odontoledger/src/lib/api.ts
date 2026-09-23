@@ -151,6 +151,9 @@ export const odontoledgerApi = {
       api.get("/debitos", { params }),
     listarPorPaciente: (pacienteId: number) =>
       api.get(`/debitos/paciente/${pacienteId}`),
+    // `valorTotalDebito` do Paciente (Fig. 4) — derivado de SUM(saldo_devedor).
+    totalDoPaciente: (pacienteId: number) =>
+      api.get(`/debitos/paciente/${pacienteId}/total`),
     criar: (data: Record<string, unknown>) => api.post("/debitos", data),
     atualizar: (id: number, data: Record<string, unknown>) =>
       api.put(`/debitos/${id}`, data),

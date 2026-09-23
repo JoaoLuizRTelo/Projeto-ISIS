@@ -9,6 +9,12 @@ import {
   debitoPendente,
   rotuloStatusDebito,
 } from "@/lib/statusDebito";
+import {
+  DebitoDuplicado,
+  DecisaoDebitoDuplicado,
+  extrairDebitoDuplicado,
+} from "@/lib/debitoDuplicado";
+import { DebitoDuplicadoDialog } from "@/components/DebitoDuplicadoDialog";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -80,6 +86,7 @@ export default function GestaoDebitosPage() {
   // Formulário
   const [form, setForm] = useState<NovoDebito>(novoVazio());
   const [buscaPaciente, setBuscaPaciente] = useState("");
+  const [duplicado, setDuplicado] = useState<DebitoDuplicado | null>(null);
 
   // Filtros
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
@@ -141,16 +148,13 @@ export default function GestaoDebitosPage() {
 
   // ── Submissão do formulário ────────────────────────────────────────────────
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.paciente_id) {
-      setErro("Selecione um paciente.");
-      return;
-    }
+  // Passo 6 da Fig. 3: o backend recusa com 409 quando o paciente já tem
+  // pendência; a segunda tentativa leva a decisão (somar ou débito separado).
+  const enviarDebito = async (decisao?: DecisaoDebitoDuplicado) => {
     setSalvando(true);
     setErro(null);
     try {
-      await odontoledgerApi.debitos.criar({
+      const { data } = await odontoledgerApi.debitos.criar({
         paciente_id: Number(form.paciente_id),
         descricao: form.descricao,
         procedimento_id: form.procedimento_id
@@ -158,16 +162,37 @@ export default function GestaoDebitosPage() {
           : undefined,
         valor_total: parseFloat(form.valor_total),
         data_vencimento: form.data_vencimento,
+        ...(decisao ?? {}),
       });
+      setDuplicado(null);
       setForm(novoVazio());
       setBuscaPaciente("");
-      mostrarSucesso("Débito registrado com sucesso.");
+      mostrarSucesso(
+        data?.incrementado
+          ? "Débito existente aumentado com sucesso."
+          : "Débito registrado com sucesso.",
+      );
       await carregarDados();
     } catch (err: any) {
+      const pendencia = extrairDebitoDuplicado(err);
+      if (pendencia) {
+        setDuplicado(pendencia);
+        return;
+      }
+      setDuplicado(null);
       setErro(err.response?.data?.erro ?? "Erro ao registrar débito.");
     } finally {
       setSalvando(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.paciente_id) {
+      setErro("Selecione um paciente.");
+      return;
+    }
+    void enviarDebito();
   };
 
   // ── Débitos filtrados ──────────────────────────────────────────────────────
@@ -499,6 +524,14 @@ export default function GestaoDebitosPage() {
           </div>
         )}
       </div>
+
+      <DebitoDuplicadoDialog
+        dados={duplicado}
+        valorNovo={parseFloat(form.valor_total) || 0}
+        salvando={salvando}
+        onDecidir={(decisao) => void enviarDebito(decisao)}
+        onCancelar={() => setDuplicado(null)}
+      />
     </div>
   );
 }
