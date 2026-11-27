@@ -393,6 +393,148 @@ def test_quitacao_antecipada_paga_todas_as_pendentes(
     )
 
 
+def test_quitacao_grava_o_valor_de_cada_parcela(
+    client, auth_admin, paciente, forma_dinheiro, consultar_todos
+):
+    """A parcela que absorve o arredondamento recebe o valor dela, não a média.
+
+    R$ 100 em 3× dá 33,33 / 33,33 / 33,34. Distribuir o total por igual
+    gravaria 33,33 nas três e sumiria com um centavo.
+    """
+    criado = _criar(
+        client,
+        auth_admin,
+        paciente_id=paciente["id"],
+        valor_total=100,
+        quantidade_parcelas=3,
+    )
+    parcelamento_id = criado.get_json()["parcelamento"]["id"]
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 200
+    parcelas = consultar_todos(
+        """
+        SELECT valor, valor_pago FROM parcelas
+        WHERE parcelamento_id = %s ORDER BY numero_parcela
+        """,
+        (parcelamento_id,),
+    )
+    assert [float(p["valor_pago"]) for p in parcelas] == [33.33, 33.33, 33.34]
+    assert [p["valor_pago"] for p in parcelas] == [p["valor"] for p in parcelas]
+    assert round(sum(float(p["valor_pago"]) for p in parcelas), 2) == 100.00
+
+
+def test_quitacao_com_valor_menor_que_o_restante_e_recusada(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar_todos, consultar
+):
+    """Aceitar menos quitaria o acordo e o débito sem registrar a diferença."""
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"valor_total_pago": 10, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 400
+    assert "900" in resposta.get_json()["erro"]
+
+    # Nada foi alterado: nem parcelas, nem acordo, nem o débito de origem.
+    parcelas = consultar_todos(
+        "SELECT status, valor_pago FROM parcelas WHERE parcelamento_id = %s",
+        (parcelamento_id,),
+    )
+    assert all(p["status"] == "pendente" for p in parcelas)
+    assert all(p["valor_pago"] is None for p in parcelas)
+    assert (
+        consultar(
+            "SELECT status FROM parcelamentos WHERE id = %s", (parcelamento_id,)
+        )["status"]
+        == "ativo"
+    )
+    assert (
+        consultar(
+            "SELECT status FROM debitos WHERE id = %s",
+            (parcelamento_de_debito["debito"]["id"],),
+        )["status"]
+        == "parcelado"
+    )
+
+
+def test_quitacao_com_valor_maior_que_o_restante_e_recusada(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar_todos
+):
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"valor_total_pago": 2000, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 400
+    parcelas = consultar_todos(
+        "SELECT status FROM parcelas WHERE parcelamento_id = %s", (parcelamento_id,)
+    )
+    assert all(p["status"] == "pendente" for p in parcelas)
+
+
+def test_quitacao_com_valor_exato_e_aceita(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar_todos
+):
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"valor_total_pago": 900, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 200
+    parcelas = consultar_todos(
+        "SELECT valor_pago FROM parcelas WHERE parcelamento_id = %s",
+        (parcelamento_id,),
+    )
+    assert sum(float(p["valor_pago"]) for p in parcelas) == 900.00
+
+
+def test_quitacao_parcial_apos_uma_parcela_paga_cobre_so_o_que_resta(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar_todos
+):
+    """Com uma parcela já paga, o restante são 600 — e é isso que `quitar` cobra."""
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+    primeira = parcelamento_de_debito["parcelas"][0]
+    client.post(
+        f"/api/parcelamentos/parcela/{primeira['id']}/pagar",
+        json={"valor_pago": 300, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    recusada = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"valor_total_pago": 900, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+    assert recusada.status_code == 400
+
+    aceita = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"valor_total_pago": 600, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+    assert aceita.status_code == 200
+    parcelas = consultar_todos(
+        "SELECT valor_pago FROM parcelas WHERE parcelamento_id = %s",
+        (parcelamento_id,),
+    )
+    assert sum(float(p["valor_pago"]) for p in parcelas) == 900.00
+
+
 def test_parcelamento_quitado_nao_quita_de_novo(
     client, auth_admin, parcelamento_de_debito, forma_dinheiro
 ):
@@ -510,3 +652,128 @@ def test_listar_parcelamentos_por_paciente(
     assert [p["id"] for p in parcelamentos] == [
         parcelamento_de_debito["parcelamento"]["id"]
     ]
+
+
+# ── Receita: parcela paga entra em `pagamentos` (achado 4) ───────────────────
+
+
+def _receita_hoje(client, headers) -> float:
+    resposta = client.get("/api/dashboard/hoje", headers=headers)
+    assert resposta.status_code == 200
+    return float(resposta.get_json()["indicador"]["receita_dia"])
+
+
+def test_pagar_parcela_entra_na_receita_do_dia(
+    client, auth_admin, admin, parcelamento_de_debito, forma_dinheiro, consultar
+):
+    """O teste que faltava: cruza parcelamentos com o painel."""
+    parcela = parcelamento_de_debito["parcelas"][0]
+    antes = _receita_hoje(client, auth_admin)
+
+    client.post(
+        f"/api/parcelamentos/parcela/{parcela['id']}/pagar",
+        json={"valor_pago": 300, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert round(_receita_hoje(client, auth_admin) - antes, 2) == 300.00
+    pagamento = consultar(
+        "SELECT * FROM pagamentos WHERE parcela_id = %s", (parcela["id"],)
+    )
+    assert pagamento is not None
+    assert float(pagamento["valor_pagamento"]) == 300.00
+    assert pagamento["parcelamento_id"] == parcelamento_de_debito["parcelamento"]["id"]
+    assert pagamento["tipo_pagamento"] == "dinheiro"
+    assert pagamento["recebido_por"] == admin["id"]
+    # debito_id NULL: o trigger não pode descontar de novo o saldo parcelado.
+    assert pagamento["debito_id"] is None
+    debito = consultar(
+        "SELECT saldo_devedor, status FROM debitos WHERE id = %s",
+        (parcelamento_de_debito["debito"]["id"],),
+    )
+    assert float(debito["saldo_devedor"]) == 0
+    assert debito["status"] == "parcelado"
+
+
+def test_pagar_parcela_sem_forma_de_pagamento_e_recusado(
+    client, auth_admin, parcelamento_de_debito, consultar
+):
+    parcela = parcelamento_de_debito["parcelas"][0]
+
+    resposta = client.post(
+        f"/api/parcelamentos/parcela/{parcela['id']}/pagar",
+        json={"valor_pago": 300},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 400
+    gravada = consultar("SELECT status FROM parcelas WHERE id = %s", (parcela["id"],))
+    assert gravada["status"] == "pendente"
+
+
+def test_quitacao_gera_um_pagamento_por_parcela(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar_todos
+):
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+    antes = _receita_hoje(client, auth_admin)
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={"forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 200
+    pagamentos = consultar_todos(
+        """
+        SELECT pg.valor_pagamento, pa.valor
+        FROM pagamentos pg JOIN parcelas pa ON pa.id = pg.parcela_id
+        WHERE pg.parcelamento_id = %s
+        """,
+        (parcelamento_id,),
+    )
+    assert len(pagamentos) == 3
+    assert all(p["valor_pagamento"] == p["valor"] for p in pagamentos)
+    assert round(_receita_hoje(client, auth_admin) - antes, 2) == 900.00
+
+
+def test_quitacao_sem_forma_de_pagamento_e_recusada(
+    client, auth_admin, parcelamento_de_debito, consultar_todos
+):
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+
+    resposta = client.post(
+        f"/api/parcelamentos/{parcelamento_id}/quitar",
+        json={},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 400
+    parcelas = consultar_todos(
+        "SELECT status FROM parcelas WHERE parcelamento_id = %s", (parcelamento_id,)
+    )
+    assert all(p["status"] == "pendente" for p in parcelas)
+
+
+def test_cancelar_parcelamento_mantem_a_receita_ja_recebida(
+    client, auth_admin, parcelamento_de_debito, forma_dinheiro, consultar
+):
+    """Dinheiro que entrou continua tendo entrado, mesmo com o acordo desfeito."""
+    parcelamento_id = parcelamento_de_debito["parcelamento"]["id"]
+    parcela = parcelamento_de_debito["parcelas"][0]
+    client.post(
+        f"/api/parcelamentos/parcela/{parcela['id']}/pagar",
+        json={"valor_pago": 300, "forma_pagamento_id": forma_dinheiro},
+        headers=auth_admin,
+    )
+
+    client.post(f"/api/parcelamentos/{parcelamento_id}/cancelar", headers=auth_admin)
+
+    assert consultar(
+        "SELECT 1 AS ok FROM pagamentos WHERE parcela_id = %s", (parcela["id"],)
+    )
+    debito = consultar(
+        "SELECT saldo_devedor FROM debitos WHERE id = %s",
+        (parcelamento_de_debito["debito"]["id"],),
+    )
+    assert float(debito["saldo_devedor"]) == 600.00

@@ -101,10 +101,10 @@ def test_confirmar_agendamento(
     gravado = consultar(
         "SELECT * FROM agendamentos WHERE id = %s", (agendamento_id,)
     )
-    # O estado da consulta mora em `status`. As colunas `confirmado` e
-    # `data_confirmacao` existem no schema mas ninguém as escreve nem as lê —
-    # o teste não as cobra para não congelar uma regra que o sistema não tem.
     assert gravado["status"] == "confirmado"
+    # Achado 3: as colunas da Fig. 4 passaram a ser gravadas na confirmação.
+    assert gravado["confirmado"] is True
+    assert gravado["data_confirmacao"] is not None
 
 
 def test_realizar_agendamento(client, auth_admin, paciente, dentista, consultar):
@@ -202,3 +202,60 @@ def test_perfil_paciente_nao_pode_agendar(
     )
 
     assert resposta.status_code == 403
+
+
+# ── Horário de consulta cancelada (achado 1) ─────────────────────────────────
+
+
+def test_horario_de_consulta_cancelada_pode_ser_reaproveitado(
+    client, auth_admin, paciente, fabrica, dentista
+):
+    outro = fabrica.paciente()
+    cancelada = _agendar(client, auth_admin, paciente["id"], dentista["id"]).get_json()
+    client.post(
+        f"/api/agendamentos/{cancelada['agendamento']['id']}/cancelar",
+        json={"motivo_cancelamento": "desistiu"},
+        headers=auth_admin,
+    )
+
+    resposta = _agendar(client, auth_admin, outro["id"], dentista["id"])
+
+    assert resposta.status_code == 201
+
+
+def test_reabrir_cancelada_em_horario_ja_reaproveitado_e_recusado(
+    client, auth_admin, paciente, fabrica, dentista
+):
+    outro = fabrica.paciente()
+    cancelada = _agendar(client, auth_admin, paciente["id"], dentista["id"]).get_json()
+    cancelada_id = cancelada["agendamento"]["id"]
+    client.post(
+        f"/api/agendamentos/{cancelada_id}/cancelar",
+        json={"motivo_cancelamento": "desistiu"},
+        headers=auth_admin,
+    )
+    _agendar(client, auth_admin, outro["id"], dentista["id"])
+
+    resposta = client.put(
+        f"/api/agendamentos/{cancelada_id}",
+        json={"status": "pendente"},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 409
+
+
+def test_remarcar_para_horario_ocupado_e_recusado(
+    client, auth_admin, paciente, fabrica, dentista
+):
+    outro = fabrica.paciente()
+    _agendar(client, auth_admin, paciente["id"], dentista["id"], hora="10:00")
+    segundo = _agendar(client, auth_admin, outro["id"], dentista["id"], hora="11:00").get_json()
+
+    resposta = client.put(
+        f"/api/agendamentos/{segundo['agendamento']['id']}",
+        json={"hora_agendamento": "10:00"},
+        headers=auth_admin,
+    )
+
+    assert resposta.status_code == 409

@@ -133,6 +133,27 @@ export const odontoledgerApi = {
   },
   dashboard: {
     indicadoresHoje: () => api.get("/dashboard/hoje"),
+    painel: (meses = 6) => api.get("/dashboard/painel", { params: { meses } }),
+    listarMetas: (ano?: number) =>
+      api.get("/dashboard/metas", { params: ano ? { ano } : undefined }),
+    definirMeta: (
+      mes: string,
+      data: { valor_meta: number; observacao?: string },
+    ) => api.put(`/dashboard/metas/${mes}`, data),
+    removerMeta: (mes: string) => api.delete(`/dashboard/metas/${mes}`),
+  },
+  relatorios: {
+    recebimentos: (params: Record<string, string | number | undefined>) =>
+      api.get("/relatorios/recebimentos", { params }),
+    debitos: (params: Record<string, string | number | undefined>) =>
+      api.get("/relatorios/debitos", { params }),
+  },
+  cobrancas: {
+    inadimplentes: () => api.get("/cobrancas/inadimplentes"),
+    lembrete: (pacienteId: number) =>
+      api.get(`/cobrancas/lembrete/${pacienteId}`),
+    registrarEnvio: (pacienteId: number, data: { canal: string }) =>
+      api.post(`/cobrancas/lembrete/${pacienteId}/envio`, data),
   },
   pacientes: {
     listar: (params?: {
@@ -140,11 +161,28 @@ export const odontoledgerApi = {
       limit?: number;
       nome?: string;
       cpf?: string;
+      situacao?: "ativos" | "inativos" | "todos";
     }) => api.get("/pacientes", { params }),
     buscar: (id: number) => api.get(`/pacientes/${id}`),
     cadastrar: (data: Record<string, string>) => api.post("/pacientes", data),
     atualizar: (id: number, data: Record<string, string>) =>
       api.put(`/pacientes/${id}`, data),
+    inativar: (id: number, motivo: string) =>
+      api.post(`/pacientes/${id}/inativar`, { motivo }),
+    reativar: (id: number) => api.post(`/pacientes/${id}/reativar`),
+    // LGPD
+    consentimentos: (id: number) => api.get(`/pacientes/${id}/consentimentos`),
+    registrarConsentimento: (
+      id: number,
+      data: { finalidade: string; concedido: boolean; observacao?: string },
+    ) => api.post(`/pacientes/${id}/consentimentos`, data),
+    exportar: (id: number) =>
+      api.get(`/pacientes/${id}/exportar`, { responseType: "blob" }),
+    anonimizar: (id: number) => api.post(`/pacientes/${id}/anonimizar`),
+  },
+  auditoria: {
+    listar: (params: Record<string, string | number | undefined>) =>
+      api.get("/auditoria", { params }),
   },
   debitos: {
     listarTodos: (params?: { pagina?: number; limit?: number }) =>

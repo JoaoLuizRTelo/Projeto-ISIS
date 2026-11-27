@@ -92,18 +92,33 @@ const fmtData = (d: string) => {
   return `${dia}/${mes}/${ano}`;
 };
 
-const statusBadge: Record<string, string> = {
-  ativo: "bg-blue-100 text-blue-700",
-  quitado: "bg-green-100 text-green-700",
-  inadimplente: "bg-red-100 text-red-700",
-  cancelado: "bg-slate-100 text-slate-500",
+// Situação = ponto colorido + rótulo (a cor nunca vai sozinha).
+const ROTULO_PARCELAMENTO: Record<string, string> = {
+  ativo: "Ativo",
+  quitado: "Quitado",
+  inadimplente: "Inadimplente",
+  cancelado: "Cancelado",
 };
 
-const statusParcelaBadge: Record<string, string> = {
-  pendente: "bg-yellow-100 text-yellow-700",
-  pago: "bg-green-100 text-green-700",
-  vencido: "bg-red-100 text-red-700",
-  cancelado: "bg-slate-100 text-slate-500",
+const COR_PARCELAMENTO: Record<string, string> = {
+  ativo: "bg-anil",
+  quitado: "bg-pago",
+  inadimplente: "bg-deve",
+  cancelado: "bg-tinta-3",
+};
+
+const ROTULO_PARCELA: Record<string, string> = {
+  pendente: "Pendente",
+  pago: "Paga",
+  vencido: "Vencida",
+  cancelado: "Cancelada",
+};
+
+const COR_PARCELA: Record<string, string> = {
+  pendente: "bg-alerta",
+  pago: "bg-pago",
+  vencido: "bg-deve",
+  cancelado: "bg-tinta-3",
 };
 
 const formVazio = (): NovoParcelamento => ({
@@ -127,7 +142,9 @@ export default function ParcelamentosPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-slate-500">Carregando...</div>
+        <div className="ol-pagina p-8 text-center text-sm text-tinta-3">
+          Carregando...
+        </div>
       }
     >
       <ParcelamentosConteudo />
@@ -162,6 +179,8 @@ function ParcelamentosConteudo() {
   );
   const [valorPago, setValorPago] = useState("");
   const [formaPagamentoId, setFormaPagamentoId] = useState("");
+  // Modal de quitação — usa o mesmo formaPagamentoId (os dois nunca abrem juntos)
+  const [quitando, setQuitando] = useState(false);
 
   // Filtros
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
@@ -355,17 +374,20 @@ function ParcelamentosConteudo() {
       setErro("Informe um valor válido.");
       return;
     }
+    // O recebimento vai para `pagamentos` (receita), que exige a forma.
+    if (!formaPagamentoId) {
+      setErro("Selecione a forma de pagamento.");
+      return;
+    }
     setSalvando(true);
     setErro(null);
     try {
       await odontoledgerApi.parcelamentos.pagarParcela(parcelaPagamento.id, {
         valor_pago: parseFloat(valorPago),
-        forma_pagamento_id: formaPagamentoId
-          ? parseInt(formaPagamentoId)
-          : undefined,
+        forma_pagamento_id: parseInt(formaPagamentoId),
       });
       fecharPagamentoParcela();
-      mostrarSucesso("Parcela paga com sucesso.");
+      mostrarSucesso("Recebimento registrado.");
       // Recarrega detalhes
       if (parcelamentoSelecionado) {
         await abrirDetalhes(parcelamentoSelecionado);
@@ -380,11 +402,30 @@ function ParcelamentosConteudo() {
 
   // ── Quitar parcelamento ────────────────────────────────────────────────────
 
+  const saldoRestante = arredondar(
+    (parcelamentoSelecionado?.parcelas ?? [])
+      .filter((p) => p.status === "pendente" || p.status === "vencido")
+      .reduce((soma, p) => soma + Number(p.valor), 0),
+  );
+
+  const abrirQuitacao = () => {
+    setFormaPagamentoId(
+      parcelamentoSelecionado?.forma_pagamento_id
+        ? String(parcelamentoSelecionado.forma_pagamento_id)
+        : "",
+    );
+    setQuitando(true);
+  };
+
+  const fecharQuitacao = () => {
+    setQuitando(false);
+    setFormaPagamentoId("");
+  };
+
   const handleQuitar = async () => {
     if (!parcelamentoSelecionado) return;
-    if (
-      !confirm("Deseja quitar todas as parcelas pendentes deste parcelamento?")
-    ) {
+    if (!formaPagamentoId) {
+      setErro("Selecione a forma de pagamento.");
       return;
     }
     setSalvando(true);
@@ -392,7 +433,9 @@ function ParcelamentosConteudo() {
     try {
       await odontoledgerApi.parcelamentos.quitar(parcelamentoSelecionado.id, {
         observacao: "Quitação antecipada",
+        forma_pagamento_id: parseInt(formaPagamentoId),
       });
+      fecharQuitacao();
       fecharDetalhes();
       mostrarSucesso("Parcelamento quitado com sucesso.");
       await carregarDados();
@@ -498,98 +541,94 @@ function ParcelamentosConteudo() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  const fecharFormulario = () => {
+    setShowForm(false);
+    setForm(formVazio());
+    setBuscaPaciente("");
+    setDebitosPaciente([]);
+  };
+
+  const ativos = parcelamentos.filter((p) => p.status === "ativo").length;
+  const inadimplentes = parcelamentos.filter(
+    (p) => p.status === "inadimplente",
+  ).length;
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Hero */}
-      <div className="bg-linear-to-br from-emerald-800 via-emerald-600 to-emerald-500 px-6 pt-8 pb-20">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="text-3xl font-bold text-white tracking-tight">
-            Parcelamentos
-          </h1>
-          <p className="text-emerald-200 text-sm mt-1">
-            Gerencie acordos de parcelamento &quot;boca a boca&quot; com
-            pacientes.
-          </p>
-        </div>
-      </div>
-
-      <div className="max-w-5xl mx-auto px-6 -mt-12 pb-16 space-y-6">
-        {/* Feedback */}
-        {sucesso && (
-          <div className="p-3 bg-green-100 text-green-700 rounded-xl text-sm font-medium shadow-sm">
-            ✓ {sucesso}
-          </div>
-        )}
-        {erro && (
-          <div className="p-3 bg-red-100 text-red-700 rounded-xl text-sm shadow-sm">
-            {erro}
-          </div>
-        )}
-
-        {/* Cards de resumo */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Total em Aberto
-            </p>
-            <p className="text-2xl font-bold text-slate-800 mt-1">
-              {fmt(totalEmAberto)}
+    <div className="ol-pagina md:pl-16">
+      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">
+              Parcelamentos
+            </h1>
+            <p className="mt-1 text-sm text-tinta-2">
+              Acordos de pagamento combinados com os pacientes.
             </p>
           </div>
-          <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Parcelamentos Ativos
-            </p>
-            <p className="text-2xl font-bold text-emerald-600 mt-1">
-              {parcelamentos.filter((p) => p.status === "ativo").length}
-            </p>
-          </div>
-          <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-5">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Inadimplentes
-            </p>
-            <p className="text-2xl font-bold text-red-600 mt-1">
-              {parcelamentos.filter((p) => p.status === "inadimplente").length}
-            </p>
-          </div>
-        </div>
-
-        {/* Botão novo parcelamento */}
-        <div className="flex justify-end">
           {podeFinanceiro && (
             <button
-              onClick={() => setShowForm(!showForm)}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors"
+              onClick={() => (showForm ? fecharFormulario() : setShowForm(true))}
+              aria-expanded={showForm}
+              className={showForm ? "ol-botao" : "ol-botao-primario"}
             >
-              {showForm ? "Cancelar" : "+ Novo Parcelamento"}
+              {showForm ? "Fechar formulário" : "Novo parcelamento"}
             </button>
           )}
-        </div>
+        </header>
 
-        {/* ── Formulário Novo Parcelamento ── */}
+        <Avisos sucesso={sucesso} erro={erro} />
+
+        {/* Resumo */}
+        <section
+          aria-label="Resumo dos parcelamentos"
+          className="ol-cartao grid grid-cols-1 sm:grid-cols-3"
+        >
+          <div className="p-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3">
+              Falta receber
+            </p>
+            <p className="mt-3 ol-num text-2xl font-bold py-0.5 text-deve">
+              {loading ? "—" : fmt(totalEmAberto)}
+            </p>
+          </div>
+          <div className="p-5 border-t sm:border-t-0 sm:border-l border-linha">
+            <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3">
+              Ativos
+            </p>
+            <p className="mt-3 ol-num text-2xl font-bold py-0.5">
+              {loading ? "—" : ativos}
+            </p>
+          </div>
+          <div className="p-5 border-t sm:border-t-0 sm:border-l border-linha">
+            <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3">
+              Inadimplentes
+            </p>
+            <p
+              className={`mt-3 ol-num text-2xl font-bold py-0.5 ${
+                inadimplentes > 0 ? "text-deve" : ""
+              }`}
+            >
+              {loading ? "—" : inadimplentes}
+            </p>
+          </div>
+        </section>
+
+        {/* ── Formulário ── */}
         {showForm && (
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden"
-          >
-            <div className="bg-linear-to-r from-emerald-600 to-emerald-500 px-6 py-4">
-              <h2 className="text-white font-semibold text-base">
-                Novo Parcelamento
-              </h2>
-              <p className="text-emerald-200 text-xs mt-0.5">
-                Preencha os dados para criar um acordo de parcelamento.
-              </p>
-            </div>
+          <form onSubmit={handleSubmit} className="ol-cartao p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-slate-800">Novo parcelamento</h2>
 
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
               {/* Paciente */}
               <div className="sm:col-span-2 relative">
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Paciente <span className="text-red-500">*</span>
+                <label htmlFor="parc-paciente" className="ol-rotulo">
+                  Paciente
                 </label>
                 <input
+                  id="parc-paciente"
                   type="text"
-                  placeholder="Digite o nome do paciente..."
+                  placeholder="Digite o nome do paciente"
+                  autoComplete="off"
                   value={buscaPaciente}
                   onChange={(e) => {
                     setBuscaPaciente(e.target.value);
@@ -601,16 +640,16 @@ function ParcelamentosConteudo() {
                     setDebitosPaciente([]);
                   }}
                   required={!form.paciente_id}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="ol-campo"
                 />
                 {pacientesFiltrados.length > 0 && !form.paciente_id && (
-                  <ul className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                  <ul className="ol-flutuante absolute z-10 top-full left-0 right-0 mt-1 p-1 max-h-56 overflow-y-auto">
                     {pacientesFiltrados.slice(0, 8).map((p) => (
                       <li key={p.id}>
                         <button
                           type="button"
                           onClick={() => selecionarPaciente(p)}
-                          className="w-full text-left px-4 py-2.5 text-sm hover:bg-emerald-50 hover:text-emerald-700 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                          className="w-full text-left px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-anil"
                         >
                           {p.nome}
                         </button>
@@ -618,20 +657,12 @@ function ParcelamentosConteudo() {
                     ))}
                   </ul>
                 )}
-                {form.paciente_id && (
-                  <p className="text-xs text-emerald-600 mt-1 font-medium">
-                    ✓ Paciente selecionado
-                  </p>
-                )}
               </div>
 
               {/* Débito a parcelar (CT-002) */}
               {form.paciente_id && (
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="debito-a-parcelar"
-                    className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
-                  >
+                  <label htmlFor="debito-a-parcelar" className="ol-rotulo">
                     Débito a parcelar
                   </label>
                   {debitosPaciente.length > 0 ? (
@@ -639,43 +670,44 @@ function ParcelamentosConteudo() {
                       id="debito-a-parcelar"
                       value={form.debito_id}
                       onChange={(e) => selecionarDebito(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                      className="ol-campo"
                     >
                       <option value="">
-                        Nenhum — acordo avulso (informar o valor)
+                        Nenhum, acordo avulso (informar o valor)
                       </option>
                       {debitosPaciente.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.descricao} — saldo {fmt(d.saldo_devedor)} (vence{" "}
-                          {fmtData(d.data_vencimento)})
+                          {d.descricao} · saldo {fmt(d.saldo_devedor)} · vence{" "}
+                          {fmtData(d.data_vencimento)}
                         </option>
                       ))}
                     </select>
                   ) : (
-                    <p className="text-sm text-slate-500">
-                      Este paciente não tem débito pendente — o acordo será
+                    <p className="text-sm text-tinta-2">
+                      Este paciente não tem débito pendente. O acordo será
                       avulso.
                     </p>
                   )}
                   {form.debito_id && (
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="mt-2 text-xs text-tinta-3">
                       O saldo do débito passa para as parcelas e o débito fica
-                      como &quot;parcelado&quot;.
+                      como parcelado.
                     </p>
                   )}
                 </div>
               )}
 
-              {/* Valor Total */}
+              {/* Valor total */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Valor Total (R$) <span className="text-red-500">*</span>
+                <label htmlFor="parc-valor" className="ol-rotulo">
+                  Valor total
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-tinta-3">
                     R$
                   </span>
                   <input
+                    id="parc-valor"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -694,21 +726,21 @@ function ParcelamentosConteudo() {
                         ? "Valor definido pelo saldo do débito"
                         : undefined
                     }
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50 read-only:bg-slate-100 read-only:text-slate-600"
+                    className={`ol-campo ol-num pl-9! ${
+                      form.debito_id ? "text-tinta-2!" : ""
+                    }`}
                   />
                 </div>
               </div>
 
               {/* Entrada */}
               <div>
-                <label
-                  htmlFor="valor-entrada"
-                  className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
-                >
-                  Entrada (R$)
+                <label htmlFor="valor-entrada" className="ol-rotulo">
+                  Entrada{" "}
+                  <span className="font-normal text-tinta-3">(opcional)</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-tinta-3">
                     R$
                   </span>
                   <input
@@ -724,24 +756,25 @@ function ParcelamentosConteudo() {
                         valor_entrada: e.target.value,
                       }))
                     }
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                    className="ol-campo ol-num pl-9!"
                   />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Paga no ato; entra na receita do dia.
+                <p className="mt-2 text-xs text-tinta-3">
+                  Paga no ato, entra na receita do dia.
                 </p>
               </div>
 
-              {/* Quantidade de Parcelas */}
+              {/* Quantidade de parcelas */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Nº de Parcelas <span className="text-red-500">*</span>
+                <label htmlFor="parc-quantidade" className="ol-rotulo">
+                  Número de parcelas
                 </label>
                 <input
+                  id="parc-quantidade"
                   type="number"
                   min="1"
                   max="48"
-                  placeholder="Ex: 12"
+                  placeholder="Ex.: 12"
                   value={form.quantidade_parcelas}
                   onChange={(e) =>
                     setForm((prev) => ({
@@ -750,17 +783,18 @@ function ParcelamentosConteudo() {
                     }))
                   }
                   required
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="ol-campo ol-num"
                 />
               </div>
 
-              {/* Taxa de Juros */}
+              {/* Juros */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Juros (%)
+                <label htmlFor="parc-juros" className="ol-rotulo">
+                  Juros sobre o valor financiado
                 </label>
                 <div className="relative">
                   <input
+                    id="parc-juros"
                     type="number"
                     min="0"
                     step="0.01"
@@ -772,9 +806,9 @@ function ParcelamentosConteudo() {
                         taxa_juros: e.target.value,
                       }))
                     }
-                    className="w-full pr-8 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                    className="ol-campo ol-num pr-10!"
                   />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-tinta-3">
                     %
                   </span>
                 </div>
@@ -782,13 +816,13 @@ function ParcelamentosConteudo() {
 
               {/* Forma de pagamento combinada */}
               <div>
-                <label
-                  htmlFor="forma-pagamento-acordo"
-                  className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide"
-                >
-                  Forma de Pagamento
+                <label htmlFor="forma-pagamento-acordo" className="ol-rotulo">
+                  Forma de pagamento
                   {parseFloat(form.valor_entrada || "0") > 0 && (
-                    <span className="text-red-500"> *</span>
+                    <span className="font-normal text-tinta-3">
+                      {" "}
+                      (obrigatória com entrada)
+                    </span>
                   )}
                 </label>
                 <select
@@ -802,7 +836,7 @@ function ParcelamentosConteudo() {
                   }
                   // Sem `required`: a validação nativa do navegador barrava o
                   // envio antes de handleSubmit mostrar a mensagem da página.
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="ol-campo"
                 >
                   <option value="">A combinar</option>
                   {formasPagamento.map((fp) => (
@@ -813,12 +847,13 @@ function ParcelamentosConteudo() {
                 </select>
               </div>
 
-              {/* Data Primeiro Vencimento */}
+              {/* Primeiro vencimento */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  1º Vencimento <span className="text-red-500">*</span>
+                <label htmlFor="parc-vencimento" className="ol-rotulo">
+                  Primeiro vencimento
                 </label>
                 <input
+                  id="parc-vencimento"
                   type="date"
                   value={form.data_primeiro_vencimento}
                   onChange={(e) =>
@@ -828,17 +863,19 @@ function ParcelamentosConteudo() {
                     }))
                   }
                   required
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+                  className="ol-campo"
                 />
               </div>
 
               {/* Observações */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Observações
+                <label htmlFor="parc-observacoes" className="ol-rotulo">
+                  Observações{" "}
+                  <span className="font-normal text-tinta-3">(opcional)</span>
                 </label>
                 <textarea
-                  placeholder="Informações adicionais sobre o acordo..."
+                  id="parc-observacoes"
+                  placeholder="O que foi combinado com o paciente"
                   value={form.observacoes}
                   onChange={(e) =>
                     setForm((prev) => ({
@@ -847,104 +884,67 @@ function ParcelamentosConteudo() {
                     }))
                   }
                   rows={2}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50 resize-none"
+                  className="ol-campo resize-none"
                 />
               </div>
 
-              {/* Preview do parcelamento */}
+              {/* Prévia do acordo */}
               {form.valor_total && form.quantidade_parcelas && (
-                <div className="sm:col-span-2 bg-emerald-50 rounded-xl p-4 border border-emerald-200">
-                  <h4 className="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-2">
-                    Resumo do Parcelamento
-                  </h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                    <div>
-                      <p className="text-slate-500 text-xs">Valor Original</p>
-                      <p className="font-semibold text-slate-800">
-                        {fmt(preview.valor)}
-                      </p>
-                    </div>
+                <div className="sm:col-span-2 ol-poco rounded-lg p-4 sm:p-5">
+                  <p className="text-sm text-tinta-2">Como fica o acordo</p>
+                  <p className="mt-2 ol-num text-xl font-semibold">
+                    {preview.parcelas} × {fmt(preview.valorParcela)}
+                  </p>
+                  <div className="mt-4">
+                    <TrilhoParcelas total={preview.parcelas} pagas={0} vencidas={0} />
+                  </div>
+                  <dl className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                    <Dado rotulo="Valor original" valor={fmt(preview.valor)} />
                     {preview.entrada > 0 && (
                       <>
-                        <div>
-                          <p className="text-slate-500 text-xs">Entrada</p>
-                          <p className="font-semibold text-slate-800">
-                            {fmt(preview.entrada)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-slate-500 text-xs">Financiado</p>
-                          <p className="font-semibold text-slate-800">
-                            {fmt(preview.financiado)}
-                          </p>
-                        </div>
+                        <Dado rotulo="Entrada" valor={fmt(preview.entrada)} />
+                        <Dado rotulo="Financiado" valor={fmt(preview.financiado)} />
                       </>
                     )}
-                    <div>
-                      <p className="text-slate-500 text-xs">
-                        Juros ({preview.juros}%)
-                      </p>
-                      <p className="font-semibold text-slate-800">
-                        {fmt(preview.valorJuros)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-slate-500 text-xs">Total</p>
-                      <p className="font-semibold text-emerald-700">
-                        {fmt(preview.total)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-slate-500 text-xs">Valor Parcela</p>
-                      <p className="font-semibold text-emerald-700">
-                        {preview.parcelas}x de {fmt(preview.valorParcela)}
-                      </p>
-                    </div>
-                  </div>
+                    <Dado
+                      rotulo={`Juros (${preview.juros}%)`}
+                      valor={fmt(preview.valorJuros)}
+                    />
+                    <Dado rotulo="Total parcelado" valor={fmt(preview.total)} />
+                  </dl>
                 </div>
               )}
             </div>
 
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowForm(false);
-                  setForm(formVazio());
-                  setBuscaPaciente("");
-                  setDebitosPaciente([]);
-                }}
-                className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors"
-              >
+            <div className="mt-8 flex flex-wrap justify-end gap-4">
+              <button type="button" onClick={fecharFormulario} className="ol-botao">
                 Cancelar
               </button>
-              <button
-                type="submit"
-                disabled={salvando}
-                className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
-              >
-                {salvando ? "Salvando..." : "Criar Parcelamento"}
+              <button type="submit" disabled={salvando} className="ol-botao-primario">
+                {salvando ? "Criando..." : "Criar parcelamento"}
               </button>
             </div>
           </form>
         )}
 
-        {/* ── Filtros e Lista ── */}
-        <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+        {/* ── Lista ── */}
+        <section aria-label="Parcelamentos" className="space-y-5">
+          <div className="flex flex-col sm:flex-row gap-4">
             <input
-              type="text"
-              placeholder="Buscar por paciente..."
+              type="search"
+              aria-label="Buscar parcelamentos"
+              placeholder="Buscar por paciente ou débito"
               value={filtroBusca}
               onChange={(e) => setFiltroBusca(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+              className="ol-campo flex-1"
             />
             <select
+              aria-label="Filtrar por situação"
               value={filtroStatus}
               onChange={(e) => setFiltroStatus(e.target.value)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
+              className="ol-campo sm:w-56!"
             >
-              <option value="todos">Todos os status</option>
+              <option value="todos">Todas as situações</option>
               <option value="ativo">Ativos</option>
               <option value="quitado">Quitados</option>
               <option value="inadimplente">Inadimplentes</option>
@@ -953,395 +953,523 @@ function ParcelamentosConteudo() {
           </div>
 
           {loading ? (
-            <div className="p-8 text-center text-slate-500">Carregando...</div>
+            <div className="ol-cartao p-6 space-y-5" aria-busy="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-12 rounded-md bg-slate-100 animate-pulse" />
+              ))}
+            </div>
           ) : parcelamentosFiltrados.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">
-              Nenhum parcelamento encontrado.
+            <div className="ol-cartao p-10 text-center text-sm text-tinta-2">
+              {parcelamentos.length === 0
+                ? "Nenhum parcelamento criado ainda."
+                : "Nenhum parcelamento com esses filtros. Limpe a busca ou troque a situação."}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-600 text-xs uppercase tracking-wide">
-                  <tr>
-                    <th className="px-6 py-3 text-left">Paciente</th>
-                    <th className="px-6 py-3 text-left">Valor Total</th>
-                    <th className="px-6 py-3 text-left">Parcelas</th>
-                    <th className="px-6 py-3 text-left">Progresso</th>
-                    <th className="px-6 py-3 text-left">Status</th>
-                    <th className="px-6 py-3 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {parcelamentosFiltrados.map((p) => (
-                    <tr
-                      key={p.id}
-                      className="hover:bg-slate-50 transition-colors"
-                    >
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-slate-800">
-                          {p.paciente_nome}
-                        </p>
-                        {p.debito_descricao && (
-                          <p className="text-xs text-slate-500">
-                            {p.debito_descricao}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-slate-800">
-                          {fmt(p.valor_total_com_juros)}
-                        </p>
-                        {p.taxa_juros > 0 && (
-                          <p className="text-xs text-slate-500">
-                            +{p.taxa_juros}% juros
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-slate-800">
-                          {p.quantidade_parcelas}x de {fmt(p.valor_parcela)}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          1º venc: {fmtData(p.data_primeiro_vencimento)}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-emerald-500 rounded-full transition-all"
-                              style={{
-                                width: `${(p.parcelas_pagas / p.quantidade_parcelas) * 100}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="text-xs text-slate-600 whitespace-nowrap">
-                            {p.parcelas_pagas}/{p.quantidade_parcelas}
-                          </span>
-                        </div>
-                        {p.parcelas_vencidas > 0 && (
-                          <p className="text-xs text-red-600 mt-0.5">
-                            {p.parcelas_vencidas} vencida(s)
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusBadge[p.status] || "bg-slate-100 text-slate-600"}`}
-                        >
-                          {p.status}
+            <ul className="ol-cartao px-5">
+              {parcelamentosFiltrados.map((p) => (
+                <li
+                  key={p.id}
+                  className="py-5 grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-center border-b border-linha last:border-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {p.paciente_nome}
+                    </p>
+                    <p className="text-xs text-tinta-3 truncate mt-0.5">
+                      {p.debito_descricao ?? "Acordo avulso"}
+                    </p>
+                    <p className="mt-1.5 text-xs">
+                      <Situacao
+                        rotulo={ROTULO_PARCELAMENTO[p.status] ?? p.status}
+                        cor={COR_PARCELAMENTO[p.status]}
+                      />
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="ol-num text-sm">
+                      {p.quantidade_parcelas} × {fmt(p.valor_parcela)}
+                    </p>
+                    <p className="ol-num text-xs text-tinta-3 mt-0.5">
+                      {fmt(p.valor_total_com_juros)}
+                      {p.taxa_juros > 0 && ` com ${p.taxa_juros}% de juros`}
+                    </p>
+                  </div>
+
+                  <div>
+                    <TrilhoParcelas
+                      total={p.quantidade_parcelas}
+                      pagas={p.parcelas_pagas}
+                      vencidas={p.parcelas_vencidas}
+                    />
+                    <p className="mt-2 text-xs text-tinta-3">
+                      {p.parcelas_pagas} de {p.quantidade_parcelas} pagas
+                      {p.parcelas_vencidas > 0 && (
+                        <span className="text-deve">
+                          {" "}
+                          · {p.parcelas_vencidas}{" "}
+                          {p.parcelas_vencidas === 1 ? "vencida" : "vencidas"}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => abrirDetalhes(p)}
-                          className="text-emerald-600 hover:text-emerald-800 text-sm font-medium transition-colors"
-                        >
-                          Ver detalhes
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="md:text-right">
+                    <button
+                      onClick={() => abrirDetalhes(p)}
+                      className="ol-botao py-1.5! px-3.5! text-xs!"
+                    >
+                      Ver parcelas
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* ── Modal de Detalhes ── */}
+      {/* ── Modal de detalhes ── */}
       {parcelamentoSelecionado && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-            {/* Header */}
-            <div className="bg-linear-to-r from-emerald-600 to-emerald-500 px-6 py-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-white font-semibold text-lg">
-                  Parcelamento #{parcelamentoSelecionado.id}
-                </h3>
-                <p className="text-emerald-200 text-sm">
-                  {parcelamentoSelecionado.paciente_nome}
-                </p>
-              </div>
-              <button
-                onClick={fecharDetalhes}
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {loadingDetalhes ? (
-                <div className="text-center text-slate-500 py-8">
-                  Carregando...
-                </div>
-              ) : (
-                <>
-                  {/* Info geral */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="bg-slate-50 rounded-xl p-3">
-                      <p className="text-xs text-slate-500">Valor Original</p>
-                      <p className="font-semibold text-slate-800">
-                        {fmt(parcelamentoSelecionado.valor_total)}
-                      </p>
-                    </div>
-                    <div className="bg-slate-50 rounded-xl p-3">
-                      <p className="text-xs text-slate-500">
-                        Total c/ Juros ({parcelamentoSelecionado.taxa_juros}%)
-                      </p>
-                      <p className="font-semibold text-emerald-700">
-                        {fmt(parcelamentoSelecionado.valor_total_com_juros)}
-                      </p>
-                    </div>
-                    <div className="bg-slate-50 rounded-xl p-3">
-                      <p className="text-xs text-slate-500">Já Pago</p>
-                      <p className="font-semibold text-green-600">
-                        {fmt(parcelamentoSelecionado.total_pago)}
-                      </p>
-                    </div>
-                    <div className="bg-slate-50 rounded-xl p-3">
-                      <p className="text-xs text-slate-500">Status</p>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge[parcelamentoSelecionado.status]}`}
-                      >
-                        {parcelamentoSelecionado.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  {(parcelamentoSelecionado.valor_entrada > 0 ||
-                    parcelamentoSelecionado.forma_pagamento_nome ||
-                    parcelamentoSelecionado.debito_descricao) && (
-                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-                      {parcelamentoSelecionado.debito_descricao && (
-                        <span>
-                          Débito:{" "}
-                          <span className="font-medium text-slate-800">
-                            {parcelamentoSelecionado.debito_descricao}
-                          </span>
-                        </span>
-                      )}
-                      {parcelamentoSelecionado.valor_entrada > 0 && (
-                        <span>
-                          Entrada:{" "}
-                          <span className="font-medium text-slate-800">
-                            {fmt(parcelamentoSelecionado.valor_entrada)}
-                          </span>
-                        </span>
-                      )}
-                      <span>
-                        Forma de pagamento:{" "}
-                        <span className="font-medium text-slate-800">
-                          {parcelamentoSelecionado.forma_pagamento_nome ??
-                            "a combinar"}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-
-                  {parcelamentoSelecionado.observacoes && (
-                    <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
-                      <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-1">
-                        Observações
-                      </p>
-                      <p className="text-sm text-amber-800">
-                        {parcelamentoSelecionado.observacoes}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Lista de parcelas */}
-                  <div>
-                    <h4 className="text-sm font-semibold text-slate-700 mb-3">
-                      Parcelas
-                    </h4>
-                    <div className="space-y-2">
-                      {parcelamentoSelecionado.parcelas?.map((parcela) => (
-                        <div
-                          key={parcela.id}
-                          className={`flex items-center justify-between p-3 rounded-xl border ${
-                            parcela.status === "pago"
-                              ? "bg-green-50 border-green-200"
-                              : parcela.status === "vencido"
-                                ? "bg-red-50 border-red-200"
-                                : "bg-slate-50 border-slate-200"
-                          }`}
-                        >
-                          <div className="flex items-center gap-4">
-                            <span className="w-8 h-8 flex items-center justify-center bg-white rounded-full text-sm font-semibold text-slate-600 border">
-                              {parcela.numero_parcela}
-                            </span>
-                            <div>
-                              <p className="font-medium text-slate-800">
-                                {fmt(parcela.valor)}
-                              </p>
-                              <p className="text-xs text-slate-500">
-                                Vencimento: {fmtData(parcela.data_vencimento)}
-                              </p>
-                              {parcela.data_pagamento && (
-                                <p className="text-xs text-green-600">
-                                  Pago em: {fmtData(parcela.data_pagamento)} -{" "}
-                                  {fmt(parcela.valor_pago || 0)}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusParcelaBadge[parcela.status]}`}
-                            >
-                              {parcela.status}
-                            </span>
-                            {podeFinanceiro &&
-                              (parcela.status === "pendente" ||
-                                parcela.status === "vencido") && (
-                                <button
-                                  onClick={() => abrirPagamentoParcela(parcela)}
-                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition-colors"
-                                >
-                                  Pagar
-                                </button>
-                              )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Footer com ações */}
-            {podeFinanceiro && parcelamentoSelecionado.status !== "cancelado" ? (
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <Modal
+          titulo={`Parcelamento de ${parcelamentoSelecionado.paciente_nome}`}
+          subtitulo={`Acordo nº ${parcelamentoSelecionado.id}`}
+          onFechar={fecharDetalhes}
+          escapeAtivo={!parcelaPagamento && !quitando}
+          largura="max-w-3xl"
+          rodape={
+            podeFinanceiro && parcelamentoSelecionado.status !== "cancelado" ? (
+              <>
                 <button
                   onClick={handleGerarContrato}
                   disabled={gerandoContrato}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-medium transition-colors disabled:opacity-50"
+                  className="ol-botao"
                 >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                  {gerandoContrato ? "Gerando..." : "Gerar contrato"}
+                  {gerandoContrato ? "Gerando contrato..." : "Gerar contrato"}
                 </button>
-
                 {(parcelamentoSelecionado.status === "ativo" ||
                   parcelamentoSelecionado.status === "inadimplente") && (
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap items-center gap-5 ml-auto">
                     <button
                       onClick={handleCancelar}
                       disabled={salvando}
-                      className="px-4 py-2 text-red-600 hover:text-red-800 text-sm font-medium transition-colors disabled:opacity-50"
+                      className="text-sm text-deve hover:underline underline-offset-4 rounded focus-visible:outline-2 focus-visible:outline-anil disabled:opacity-50"
                     >
-                      Cancelar Parcelamento
+                      Cancelar parcelamento
                     </button>
                     <button
-                      onClick={handleQuitar}
+                      onClick={abrirQuitacao}
                       disabled={salvando}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+                      className="ol-botao-primario"
                     >
-                      Quitar Tudo
+                      Quitar tudo
                     </button>
                   </div>
                 )}
-              </div>
-            ) : null}
-          </div>
-        </div>
+              </>
+            ) : null
+          }
+        >
+          {loadingDetalhes ? (
+            <p className="text-center text-sm text-tinta-3 py-8">
+              Carregando parcelas...
+            </p>
+          ) : (
+            <div className="space-y-7">
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-5 text-sm">
+                <Dado
+                  rotulo="Valor original"
+                  valor={fmt(parcelamentoSelecionado.valor_total)}
+                />
+                <Dado
+                  rotulo={`Financiado com juros (${parcelamentoSelecionado.taxa_juros}%)`}
+                  valor={fmt(parcelamentoSelecionado.valor_total_com_juros)}
+                />
+                <Dado
+                  rotulo="Já pago"
+                  valor={fmt(parcelamentoSelecionado.total_pago)}
+                />
+                <div>
+                  <dt className="text-xs text-tinta-3">Situação</dt>
+                  <dd className="mt-1">
+                    <Situacao
+                      rotulo={
+                        ROTULO_PARCELAMENTO[parcelamentoSelecionado.status] ??
+                        parcelamentoSelecionado.status
+                      }
+                      cor={COR_PARCELAMENTO[parcelamentoSelecionado.status]}
+                    />
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-tinta-2">
+                {parcelamentoSelecionado.debito_descricao && (
+                  <span>
+                    Débito{" "}
+                    <span className="text-tinta">
+                      {parcelamentoSelecionado.debito_descricao}
+                    </span>
+                  </span>
+                )}
+                {parcelamentoSelecionado.valor_entrada > 0 && (
+                  <span>
+                    Entrada{" "}
+                    <span className="ol-num text-tinta">
+                      {fmt(parcelamentoSelecionado.valor_entrada)}
+                    </span>
+                  </span>
+                )}
+                <span>
+                  Forma de pagamento{" "}
+                  <span className="text-tinta">
+                    {parcelamentoSelecionado.forma_pagamento_nome ?? "a combinar"}
+                  </span>
+                </span>
+              </p>
+
+              {parcelamentoSelecionado.observacoes && (
+                <div>
+                  <p className="text-xs text-tinta-3">Observações</p>
+                  <p className="mt-1 text-sm text-tinta-2 leading-relaxed">
+                    {parcelamentoSelecionado.observacoes}
+                  </p>
+                </div>
+              )}
+
+              <ol className="rounded-lg border border-linha px-4 sm:px-5">
+                {parcelamentoSelecionado.parcelas?.map((parcela) => {
+                  const aberta =
+                    parcela.status === "pendente" ||
+                    parcela.status === "vencido";
+                  return (
+                    <li
+                      key={parcela.id}
+                      className="py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linha last:border-0"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`size-8 shrink-0 rounded-full flex items-center justify-center text-xs ol-num ${
+                          parcela.status === "pago"
+                            ? "bg-anil text-white"
+                            : parcela.status === "vencido"
+                              ? "bg-red-50 text-red-700 ring-1 ring-red-200"
+                              : "bg-white text-tinta-2 ring-1 ring-slate-200"
+                        }`}
+                      >
+                        {parcela.numero_parcela}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="ol-num text-sm">
+                          <span className="sr-only">
+                            Parcela {parcela.numero_parcela}:{" "}
+                          </span>
+                          {fmt(parcela.valor)}
+                        </p>
+                        <p className="text-xs text-tinta-3 mt-0.5">
+                          {parcela.data_pagamento
+                            ? `Paga em ${fmtData(parcela.data_pagamento)} · ${fmt(parcela.valor_pago || 0)}`
+                            : `Vence ${fmtData(parcela.data_vencimento)}`}
+                        </p>
+                      </div>
+                      <span className="text-xs">
+                        <Situacao
+                          rotulo={ROTULO_PARCELA[parcela.status] ?? parcela.status}
+                          cor={COR_PARCELA[parcela.status]}
+                        />
+                      </span>
+                      {podeFinanceiro && aberta && (
+                        <button
+                          onClick={() => abrirPagamentoParcela(parcela)}
+                          className="ol-botao py-1.5! px-3.5! text-xs!"
+                        >
+                          Receber
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+        </Modal>
       )}
 
-      {/* ── Modal de Pagamento de Parcela ── */}
+      {/* ── Modal de recebimento de parcela ── */}
       {parcelaPagamento && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-60 p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
-            <div className="bg-linear-to-r from-emerald-600 to-emerald-500 px-6 py-4">
-              <h3 className="text-white font-semibold">
-                Pagar Parcela {parcelaPagamento.numero_parcela}
-              </h3>
-              <p className="text-emerald-200 text-sm">
-                Valor: {fmt(parcelaPagamento.valor)}
-              </p>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Valor Pago (R$)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                    R$
-                  </span>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    value={valorPago}
-                    onChange={(e) => setValorPago(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Forma de Pagamento
-                </label>
-                <select
-                  value={formaPagamentoId}
-                  onChange={(e) => setFormaPagamentoId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-slate-50"
-                >
-                  <option value="">Selecione...</option>
-                  {formasPagamento.map((fp) => (
-                    <option key={fp.id} value={fp.id}>
-                      {fp.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-              <button
-                onClick={fecharPagamentoParcela}
-                className="px-4 py-2 text-slate-600 hover:text-slate-800 text-sm transition-colors"
-              >
-                Cancelar
+        <Modal
+          titulo={`Receber parcela ${parcelaPagamento.numero_parcela}`}
+          subtitulo={`Valor combinado: ${fmt(parcelaPagamento.valor)}`}
+          onFechar={fecharPagamentoParcela}
+          camada="z-60"
+          rodape={
+            <div className="flex gap-4 ml-auto">
+              <button onClick={fecharPagamentoParcela} className="ol-botao">
+                Voltar
               </button>
               <button
                 onClick={handlePagarParcela}
-                disabled={salvando}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50"
+                disabled={salvando || !formaPagamentoId}
+                className="ol-botao-primario"
               >
-                {salvando ? "Processando..." : "Confirmar Pagamento"}
+                {salvando ? "Registrando..." : "Registrar recebimento"}
               </button>
             </div>
+          }
+        >
+          <div className="space-y-5">
+            <div>
+              <label htmlFor="parcela-valor-pago" className="ol-rotulo">
+                Valor recebido
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-tinta-3">
+                  R$
+                </span>
+                <input
+                  id="parcela-valor-pago"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={valorPago}
+                  onChange={(e) => setValorPago(e.target.value)}
+                  className="ol-campo ol-num pl-9!"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="parcela-forma" className="ol-rotulo">
+                Forma de pagamento
+              </label>
+              <select
+                id="parcela-forma"
+                value={formaPagamentoId}
+                onChange={(e) => setFormaPagamentoId(e.target.value)}
+                className="ol-campo"
+              >
+                <option value="">Selecione</option>
+                {formasPagamento.map((fp) => (
+                  <option key={fp.id} value={fp.id}>
+                    {fp.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
+
+      {/* ── Modal de quitação ── */}
+      {quitando && parcelamentoSelecionado && (
+        <Modal
+          titulo="Quitar parcelamento"
+          subtitulo={`Saldo restante: ${fmt(saldoRestante)}`}
+          onFechar={fecharQuitacao}
+          camada="z-60"
+          rodape={
+            <div className="flex gap-4 ml-auto">
+              <button onClick={fecharQuitacao} className="ol-botao">
+                Voltar
+              </button>
+              <button
+                onClick={handleQuitar}
+                disabled={salvando || !formaPagamentoId}
+                className="ol-botao-primario"
+              >
+                {salvando ? "Quitando..." : `Quitar ${fmt(saldoRestante)}`}
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-5">
+            <p className="text-sm text-tinta-2 leading-relaxed">
+              Todas as parcelas pendentes serão marcadas como pagas, cada uma
+              pelo seu valor, e o recebimento entra na receita de hoje.
+            </p>
+            <div>
+              <label htmlFor="quitacao-forma" className="ol-rotulo">
+                Forma de pagamento
+              </label>
+              <select
+                id="quitacao-forma"
+                value={formaPagamentoId}
+                onChange={(e) => setFormaPagamentoId(e.target.value)}
+                className="ol-campo"
+              >
+                <option value="">Selecione</option>
+                {formasPagamento.map((fp) => (
+                  <option key={fp.id} value={fp.id}>
+                    {fp.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Peças visuais ─────────────────────────────────────────────────────────────
+
+/**
+ * Uma bolinha por parcela: cheia = paga, contorno vermelho = vencida, rebaixada
+ * = ainda por vir. A lista só traz as contagens; como as vencidas são sempre
+ * as mais antigas em aberto, a ordem pagas → vencidas → futuras é fiel.
+ */
+function TrilhoParcelas({
+  total,
+  pagas,
+  vencidas,
+}: {
+  total: number;
+  pagas: number;
+  vencidas: number;
+}) {
+  const n = Math.max(0, Math.min(total, 48));
+  const miuda = n > 18;
+  return (
+    <div
+      role="img"
+      aria-label={`${pagas} de ${total} parcelas pagas${
+        vencidas > 0 ? `, ${vencidas} vencidas` : ""
+      }`}
+      className={`flex flex-wrap ${miuda ? "gap-1" : "gap-1.5"}`}
+    >
+      {Array.from({ length: n }).map((_, i) => (
+        <span
+          key={i}
+          className={`rounded-full ${miuda ? "size-2" : "size-3"} ${
+            i < pagas
+              ? "bg-anil"
+              : i < pagas + vencidas
+                ? "bg-red-50 border-2 border-red-500"
+                : "bg-slate-200"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Situacao({ rotulo, cor }: { rotulo: string; cor?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-tinta-2">
+      <span
+        aria-hidden="true"
+        className={`size-1.5 rounded-full ${cor ?? "bg-tinta-3"}`}
+      />
+      {rotulo}
+    </span>
+  );
+}
+
+function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-tinta-3">{rotulo}</dt>
+      <dd className="mt-1 ol-num">{valor}</dd>
+    </div>
+  );
+}
+
+function Avisos({
+  sucesso,
+  erro,
+}: {
+  sucesso: string | null;
+  erro: string | null;
+}) {
+  if (!sucesso && !erro) return null;
+  return (
+    <div
+      role={erro ? "alert" : "status"}
+      className={`rounded-lg border px-4 py-3 text-sm ${
+        erro
+          ? "border-red-200 bg-red-50 text-red-700"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {erro ?? sucesso}
+    </div>
+  );
+}
+
+function Modal({
+  titulo,
+  subtitulo,
+  onFechar,
+  rodape,
+  children,
+  largura = "max-w-md",
+  camada = "z-50",
+  escapeAtivo = true,
+}: {
+  titulo: string;
+  subtitulo?: string;
+  onFechar: () => void;
+  rodape?: React.ReactNode;
+  children: React.ReactNode;
+  largura?: string;
+  camada?: string;
+  /** Desligado quando outro modal está aberto por cima deste. */
+  escapeAtivo?: boolean;
+}) {
+  useEffect(() => {
+    if (!escapeAtivo) return;
+    const fechar = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
+    document.addEventListener("keydown", fechar);
+    return () => document.removeEventListener("keydown", fechar);
+  }, [onFechar, escapeAtivo]);
+
+  return (
+    <div
+      className={`fixed inset-0 ${camada} flex items-center justify-center p-4 bg-slate-900/40`}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+        className={`ol-cartao shadow-xl! w-full ${largura} max-h-[90vh] flex flex-col overflow-hidden`}
+      >
+        <div className="px-6 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-800">{titulo}</h3>
+            {subtitulo && (
+              <p className="mt-1 text-sm text-tinta-3">{subtitulo}</p>
+            )}
+          </div>
+          <button
+            onClick={onFechar}
+            aria-label="Fechar"
+            className="p-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-anil"
+          >
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-4">
+          {children}
+        </div>
+        {rodape && (
+          <div className="px-6 sm:px-8 pt-4 pb-6 flex flex-wrap items-center gap-4">
+            {rodape}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

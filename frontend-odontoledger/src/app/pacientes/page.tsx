@@ -32,6 +32,9 @@ export default function PacientesPage() {
   const [pagina, setPagina] = useState(1);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [situacao, setSituacao] = useState<"ativos" | "inativos" | "todos">(
+    "ativos",
+  );
 
   const buscaDebounced = useDebounce(busca);
 
@@ -44,7 +47,7 @@ export default function PacientesPage() {
     setLoading(true);
     setErro(null);
     try {
-      const params: Record<string, any> = { pagina, limit: LIMIT };
+      const params: Record<string, any> = { pagina, limit: LIMIT, situacao };
       if (buscaDebounced) {
         if (isProbablyCPF) params.cpf = buscaDebounced;
         else params.nome = buscaDebounced;
@@ -57,12 +60,12 @@ export default function PacientesPage() {
     } finally {
       setLoading(false);
     }
-  }, [pagina, buscaDebounced]);
+  }, [pagina, buscaDebounced, situacao]);
 
   // Reset para página 1 quando a busca muda
   useEffect(() => {
     setPagina(1);
-  }, [buscaDebounced]);
+  }, [buscaDebounced, situacao]);
 
   useEffect(() => {
     fetchPacientes();
@@ -77,7 +80,7 @@ export default function PacientesPage() {
   };
 
   return (
-    <div className="bg-slate-50 p-6">
+    <div className="p-6">
       <div className="max-w-6xl mx-auto">
         {/* Cabeçalho */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -95,6 +98,24 @@ export default function PacientesPage() {
           >
             + Novo Paciente
           </Link>
+        </div>
+
+        {/* Situação do cadastro */}
+        <div className="mb-3 flex gap-1 rounded-lg bg-white border border-slate-200 p-1 w-fit">
+          {(["ativos", "inativos", "todos"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setSituacao(s)}
+              aria-pressed={situacao === s}
+              className={`px-3 py-1 rounded-md text-xs font-medium capitalize ${
+                situacao === s
+                  ? "bg-slate-800 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
         </div>
 
         {/* Barra de pesquisa */}

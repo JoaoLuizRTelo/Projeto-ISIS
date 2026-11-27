@@ -238,6 +238,10 @@ class Fabrica:
                 )
             if self.usuarios:
                 cur.execute(
+                    "DELETE FROM metas_financeiras WHERE definido_por = ANY(%s)",
+                    (self.usuarios,),
+                )
+                cur.execute(
                     "DELETE FROM log_atividades WHERE usuario_id = ANY(%s)",
                     (self.usuarios,),
                 )
@@ -318,6 +322,11 @@ def auth_admin(autenticar, admin) -> Dict[str, str]:
 @pytest.fixture
 def auth_dentista(autenticar, dentista) -> Dict[str, str]:
     return autenticar(dentista)
+
+
+@pytest.fixture
+def auth_secretaria(autenticar, secretaria) -> Dict[str, str]:
+    return autenticar(secretaria)
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@
 
 - [x] **Commitar a correção de autenticação.** Feito na fase 2.
 - [x] **Rodar `python backend/scripts/reset_user_passwords.py`.** Já executado — os 4 usuários têm hash `scrypt:32768:8:1$...` real no banco (verificado em 26/08/2026).
-- [ ] ⚠️ **Rotacionar a senha do Neon.** *Continua em aberto e só você pode fazer:* exige o console do Neon. O `.env` saiu do índice em *fase 1* (`76921d3`) mas **continua no histórico do Git** — a credencial `npg_2jTk...` deve ser considerada exposta. Passos: Neon → Project → Roles → `neondb_owner` → *Reset password* → atualizar `DATABASE_URL` no `backend/.env`.
+- [ ] ⚠️ **Rotacionar a senha do Neon.** *Continua em aberto e só você pode fazer:* exige o console do Neon. O `.env` saiu do índice em *fase 1* (`76921d3`) mas **continua no histórico do Git** — a credencial deve ser considerada exposta. Passos: Neon → Project → Roles → `neondb_owner` → *Reset password* → atualizar `DATABASE_URL` no `backend/.env`.
 - [x] **Definir `JWT_SECRET_KEY` real** e conferir o `.env.example`. `JWT_SECRET_KEY` já era real; o `SECRET_KEY` ainda era o placeholder `sua_chave_secreta_super_longa_aqui_123456` e foi rotacionado (48 bytes aleatórios). `.env.example` reescrito com `LOG_LEVEL` e instruções de geração.
 
 ---

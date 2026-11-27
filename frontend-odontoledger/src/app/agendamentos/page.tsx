@@ -809,11 +809,11 @@ export default function AgendamentosPage() {
 
   return (
     <div
-      className="h-[calc(100vh-64px)] flex flex-col"
+      className="h-[calc(100dvh-3.5rem)] md:h-dvh flex flex-col"
       style={{ backgroundColor: COR.fundo, color: COR.texto }}
     >
       {/* ── Barra de comando ──────────────────────────────────────────── */}
-      <div className="shrink-0 ml-16 px-6 pt-5 pb-4">
+      <div className="shrink-0 md:ml-16 px-4 md:px-6 pt-5 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           {/* Período + navegação */}
           <div className="flex items-center gap-2">
@@ -1072,7 +1072,7 @@ export default function AgendamentosPage() {
       )}
 
       {/* ── Calendário ────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto ml-16 px-6 pb-6">
+      <div className="flex-1 overflow-y-auto md:ml-16 px-4 md:px-6 pb-6">
         {/* Sem overflow-hidden: ele viraria o scrollport do cabeçalho sticky. */}
         <div
           className="rounded-2xl ring-1 ring-black/[0.05]"

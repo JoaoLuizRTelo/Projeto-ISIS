@@ -13,3 +13,6 @@ TESTES_FASES_1_2.md
 .DS_Store
 .vscode/
 .idea/
+
+# Credenciais locais (senha em texto puro)
+CREDENCIAIS_LOGIN.txt

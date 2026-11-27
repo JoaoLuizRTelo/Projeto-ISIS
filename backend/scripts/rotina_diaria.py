@@ -2,6 +2,7 @@
 
 - Marca parcelas vencidas e gera os avisos de parcela a vencer/vencida.
 - Gera a notificação de "consultas do dia" para cada dentista.
+- Grava a fotografia do dia em `indicadores_desempenho` (histórico do painel).
 
 Uso:
     cd backend
@@ -23,7 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app, get_env_name
-from app.services import notificacoes_service, parcelamentos_service
+from app.services import dashboard_service, notificacoes_service, parcelamentos_service
 
 logger = logging.getLogger("app.rotina_diaria")
 
@@ -35,6 +36,11 @@ def main() -> int:
     etapas = [
         ("parcelas", lambda: parcelamentos_service.atualizar_parcelas_vencidas(dsn)),
         ("consultas do dia", lambda: notificacoes_service.gerar_notificacoes_do_dia(dsn)),
+        # Por último: a fotografia já pega as parcelas que acabaram de vencer.
+        (
+            "indicadores do dia",
+            lambda: dashboard_service.registrar_indicadores_do_dia(dsn, app.config),
+        ),
     ]
 
     falhas = 0

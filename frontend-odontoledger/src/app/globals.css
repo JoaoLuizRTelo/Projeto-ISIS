@@ -122,6 +122,17 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Profundidade do fundo: um brilho azul saindo da barra lateral, outro mais
+     fraco no canto oposto e um degradê que escurece para baixo. Fica fixo para
+     não esticar nas páginas longas; as páginas não pintam fundo próprio. */
+  body {
+    background-color: var(--ol-fundo);
+    background-image:
+      radial-gradient(60rem 36rem at 0% 0%, rgb(37 99 235 / 0.13), transparent 70%),
+      radial-gradient(48rem 32rem at 100% 100%, rgb(15 39 68 / 0.10), transparent 70%),
+      linear-gradient(180deg, #f3f6fb 0%, #e6ebf3 100%);
+    background-attachment: fixed;
+  }
 }
 
 /* Scrollbar personalizada */
@@ -152,4 +163,189 @@
 * {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 transparent;
+}
+/* ── Peças das telas financeiras (dashboard, débitos, parcelamentos) ─────────
+   Mesma linguagem do restante do sistema: fundo azulado, cartões brancos com
+   borda e sombra marcadas, barra lateral marinho, botão primário azul. Valor
+   devido é só o número em vermelho (text-deve): sem fundo, sem filete. */
+
+/* O fundo e as linhas claras do slate puro sumiam contra os cartões brancos.
+   Puxamos slate-50/100/200 para um cinza-azulado um tom mais escuro: muda de
+   uma vez o fundo das páginas, os cabeçalhos de tabela e as divisórias. */
+@theme {
+  --color-slate-50: #edf1f7;
+  --color-slate-100: #e2e8f1;
+  --color-slate-200: #d3dce8;
+}
+
+:root {
+  --ol-fundo: #edf1f7;
+  --ol-cartao: #ffffff;
+  --ol-linha: #d3dce8;
+  --ol-borda-campo: #cbd5e1;
+  --ol-tinta: #1e293b;
+  --ol-tinta-2: #475569;
+  --ol-tinta-3: #64748b;
+  --ol-anil: #2563eb;
+  --ol-anil-escuro: #1d4ed8;
+  --ol-deve: #b91c1c;
+  --ol-pago: #047857;
+  --ol-alerta: #b45309;
+  --ol-marinho: #0f2744;
+}
+
+@theme inline {
+  --color-linha: var(--ol-linha);
+  --color-tinta: var(--ol-tinta);
+  --color-tinta-2: var(--ol-tinta-2);
+  --color-tinta-3: var(--ol-tinta-3);
+  --color-anil: var(--ol-anil);
+  --color-deve: var(--ol-deve);
+  --color-pago: var(--ol-pago);
+  --color-alerta: var(--ol-alerta);
+  --color-marinho: var(--ol-marinho);
+}
+
+@utility ol-pagina {
+  min-height: 100vh;
+  color: var(--ol-tinta);
+}
+
+@utility ol-cartao {
+  background: var(--ol-cartao);
+  border: 1px solid var(--ol-linha);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 1px 3px rgb(15 39 68 / 0.08),
+    0 1px 2px rgb(15 39 68 / 0.04);
+}
+
+/* Listas suspensas e menus que ficam por cima do conteúdo. */
+@utility ol-flutuante {
+  background: var(--ol-cartao);
+  border: 1px solid var(--ol-linha);
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 24px -6px rgb(15 23 42 / 0.15);
+}
+
+/* Área neutra dentro de um cartão (resumo do acordo, trilho de progresso). */
+@utility ol-poco {
+  background: var(--ol-fundo);
+  border: 1px solid var(--ol-linha);
+}
+
+@utility ol-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility ol-rotulo {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+@utility ol-campo {
+  width: 100%;
+  border: 1px solid var(--ol-borda-campo);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--ol-tinta);
+  background: var(--ol-cartao);
+  outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+  &:focus-visible {
+    border-color: var(--ol-anil);
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.2);
+  }
+  &:disabled {
+    background: var(--ol-fundo);
+    color: var(--ol-tinta-3);
+  }
+}
+
+@utility ol-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--ol-borda-campo);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+  background: var(--ol-cartao);
+  transition: background 150ms ease;
+
+  &:hover {
+    background: var(--ol-fundo);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ol-anil);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+@utility ol-botao-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #fff;
+  background: var(--ol-anil);
+  transition: background 150ms ease;
+
+  &:hover {
+    background: var(--ol-anil-escuro);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ol-anil);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+@utility ol-link {
+  color: var(--ol-anil);
+  font-weight: 500;
+  border-radius: 0.25rem;
+  transition: color 150ms ease;
+
+  &:hover {
+    color: var(--ol-anil-escuro);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ol-anil);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ol-pagina *,
+  .ol-pagina *::before,
+  .ol-pagina *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

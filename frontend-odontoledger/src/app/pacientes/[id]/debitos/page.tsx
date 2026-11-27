@@ -306,13 +306,13 @@ export default function GerenciarDebitosPage() {
 
   if (loading)
     return (
-      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   return (
-    <div className="bg-slate-50 p-6">
+    <div className="p-6">
       <div className="max-w-3xl mx-auto space-y-5">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between gap-4">
@@ -389,7 +389,7 @@ export default function GerenciarDebitosPage() {
         {mostrarForm && (
           <form
             onSubmit={salvarNovoDebito}
-            className="bg-white rounded-xl shadow p-5 space-y-4 border-l-4 border-blue-500"
+            className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4"
           >
             <h2 className="text-sm font-semibold text-slate-600">
               Novo débito
@@ -474,7 +474,7 @@ export default function GerenciarDebitosPage() {
                 // ── Linha em edição ────────────────────────────────────────
                 <div
                   key={d.id}
-                  className="bg-white rounded-xl shadow p-4 border-l-4 border-yellow-400 space-y-3"
+                  className="bg-amber-50/60 rounded-xl border border-amber-300 p-4 space-y-3"
                 >
                   <p className="text-xs font-semibold text-slate-500 uppercase">
                     Editando débito #{d.id}

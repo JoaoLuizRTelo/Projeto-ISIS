@@ -4,7 +4,9 @@ from flask import Flask
 
 from . import (
     agendamentos,
+    auditoria,
     auth,
+    cobrancas,
     dashboard,
     debitos,
     health,
@@ -14,6 +16,7 @@ from . import (
     pacientes,
     parcelamentos,
     procedimentos,
+    relatorios,
     usuarios,
 )
 
@@ -29,6 +32,9 @@ BLUEPRINTS = [
     procedimentos.bp,
     historico.bp,
     dashboard.bp,
+    cobrancas.bp,
+    relatorios.bp,
+    auditoria.bp,
     notificacoes.bp,
     health.bp,
 ]

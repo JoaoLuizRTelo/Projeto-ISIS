@@ -35,6 +35,16 @@ class BaseConfig:
     CLINICA_TELEFONE: str = os.getenv("CLINICA_TELEFONE", "")
     CLINICA_RESPONSAVEL: str = os.getenv("CLINICA_RESPONSAVEL", "")
 
+    # Expediente usado para calcular a taxa de ocupação da agenda no painel:
+    # capacidade = dias de atendimento × horários por dia × dentistas ativos.
+    AGENDA_HORA_INICIO: int = int(os.getenv("AGENDA_HORA_INICIO", "8"))
+    AGENDA_HORA_FIM: int = int(os.getenv("AGENDA_HORA_FIM", "18"))
+    AGENDA_DURACAO_CONSULTA_MIN: int = int(os.getenv("AGENDA_DURACAO_CONSULTA_MIN", "60"))
+    # Dias da semana ISO (1 = segunda … 7 = domingo).
+    AGENDA_DIAS_SEMANA: frozenset[int] = frozenset(
+        int(d) for d in os.getenv("AGENDA_DIAS_SEMANA", "1,2,3,4,5").split(",") if d.strip()
+    )
+
 
 class DevelopmentConfig(BaseConfig):
     DEBUG: bool = True

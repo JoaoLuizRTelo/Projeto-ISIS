@@ -5,7 +5,6 @@ import Link from "next/link";
 import { odontoledgerApi } from "@/lib/api";
 import {
   ROTULO_STATUS_DEBITO,
-  badgeStatusDebito,
   debitoPendente,
   rotuloStatusDebito,
 } from "@/lib/statusDebito";
@@ -214,81 +213,68 @@ export default function GestaoDebitosPage() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Hero */}
-      <div className="bg-linear-to-br from-indigo-800 via-indigo-600 to-indigo-500 px-6 pt-8 pb-20">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="text-3xl font-bold text-white tracking-tight">
-            Gestão de Débitos
-          </h1>
-          <p className="text-indigo-200 text-sm mt-1">
-            Registre e acompanhe todos os débitos da clínica.
-          </p>
-        </div>
-      </div>
+    <div className="ol-pagina md:pl-16">
+      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">
+              Débitos
+            </h1>
+            <p className="mt-1 text-sm text-tinta-2">
+              O que cada paciente ainda deve à clínica.
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3 mb-1.5">
+              Em aberto
+            </p>
+            <p className="ol-num text-2xl font-bold text-deve">
+              {loading ? "—" : fmt(totalEmAberto)}
+            </p>
+          </div>
+        </header>
 
-      <div className="max-w-5xl mx-auto px-6 -mt-12 pb-16 space-y-6">
-        {/* Feedback */}
-        {sucesso && (
-          <div className="p-3 bg-green-100 text-green-700 rounded-xl text-sm font-medium shadow-sm">
-            ✓ {sucesso}
-          </div>
-        )}
-        {erro && (
-          <div className="p-3 bg-red-100 text-red-700 rounded-xl text-sm shadow-sm">
-            {erro}
-          </div>
-        )}
+        <Avisos sucesso={sucesso} erro={erro} />
 
         {!podeFinanceiro && (
-          <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Seu perfil tem acesso somente de leitura ao financeiro. Registrar e
             baixar valores é atribuição da secretaria ou do administrador.
-          </div>
+          </p>
         )}
 
-        {/* ── Card Formulário ── */}
+        {/* ── Formulário ── */}
         {podeFinanceiro && (
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden"
-          >
-            {/* Cabeçalho do card */}
-            <div className="bg-linear-to-r from-indigo-600 to-indigo-500 px-6 py-4">
-              <h2 className="text-white font-semibold text-base">
-                Novo Débito
-              </h2>
-              <p className="text-indigo-200 text-xs mt-0.5">
-                Preencha os dados para registrar um débito.
-              </p>
-            </div>
+          <form onSubmit={handleSubmit} className="ol-cartao p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-slate-800">Novo débito</h2>
 
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4">
               {/* Paciente — busca com autocomplete */}
               <div className="sm:col-span-2 relative">
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Paciente <span className="text-red-500">*</span>
+                <label htmlFor="debito-paciente" className="ol-rotulo">
+                  Paciente
                 </label>
                 <input
+                  id="debito-paciente"
                   type="text"
-                  placeholder="Digite o nome do paciente..."
+                  placeholder="Digite o nome do paciente"
+                  autoComplete="off"
                   value={buscaPaciente}
                   onChange={(e) => {
                     setBuscaPaciente(e.target.value);
                     setForm((prev) => ({ ...prev, paciente_id: "" }));
                   }}
                   required={!form.paciente_id}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  className="ol-campo"
                 />
-                {/* Dropdown de sugestões */}
                 {pacientesFiltrados.length > 0 && !form.paciente_id && (
-                  <ul className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                  <ul className="ol-flutuante absolute z-10 top-full left-0 right-0 mt-1 p-1 max-h-56 overflow-y-auto">
                     {pacientesFiltrados.slice(0, 8).map((p) => (
                       <li key={p.id}>
                         <button
                           type="button"
                           onClick={() => selecionarPaciente(p)}
-                          className="w-full text-left px-4 py-2.5 text-sm hover:bg-indigo-50 hover:text-indigo-700 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                          className="w-full text-left px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-anil"
                         >
                           {p.nome}
                         </button>
@@ -296,62 +282,59 @@ export default function GestaoDebitosPage() {
                     ))}
                   </ul>
                 )}
-                {form.paciente_id && (
-                  <p className="text-xs text-indigo-600 mt-1 font-medium">
-                    ✓ Paciente selecionado
-                  </p>
-                )}
               </div>
 
-              {/* Descrição / Procedimento */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Procedimento do catálogo
+                <label htmlFor="debito-procedimento" className="ol-rotulo">
+                  Procedimento do catálogo{" "}
+                  <span className="font-normal text-tinta-3">(opcional)</span>
                 </label>
                 <select
+                  id="debito-procedimento"
                   value={form.procedimento_id}
                   onChange={(e) => selecionarProcedimento(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  className="ol-campo"
                 >
-                  <option value="">Nenhum — descrever livremente abaixo</option>
+                  <option value="">Nenhum, vou descrever abaixo</option>
                   {procedimentos.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.nome} — {fmt(p.valor_padrao)}
+                      {p.nome} · {fmt(p.valor_padrao)}
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Ao escolher, a descrição e o valor abaixo são preenchidos com
-                  os dados de tabela — e continuam editáveis.
+                <p className="mt-2 text-xs text-tinta-3">
+                  Preenche a descrição e o valor de tabela. Os dois continuam
+                  editáveis.
                 </p>
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Descrição <span className="text-red-500">*</span>
+                <label htmlFor="debito-descricao" className="ol-rotulo">
+                  Descrição
                 </label>
                 <input
+                  id="debito-descricao"
                   type="text"
-                  placeholder="Ex: Limpeza, Extração, Ortodontia..."
+                  placeholder="Ex.: limpeza, extração, manutenção do aparelho"
                   value={form.descricao}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, descricao: e.target.value }))
                   }
                   required
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  className="ol-campo"
                 />
               </div>
 
-              {/* Valor */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Valor do Débito (R$) <span className="text-red-500">*</span>
+                <label htmlFor="debito-valor" className="ol-rotulo">
+                  Valor
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 font-medium">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-tinta-3">
                     R$
                   </span>
                   <input
+                    id="debito-valor"
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -364,17 +347,17 @@ export default function GestaoDebitosPage() {
                       }))
                     }
                     required
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                    className="ol-campo ol-num pl-9!"
                   />
                 </div>
               </div>
 
-              {/* Data de vencimento */}
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-                  Data de Vencimento <span className="text-red-500">*</span>
+                <label htmlFor="debito-vencimento" className="ol-rotulo">
+                  Vencimento
                 </label>
                 <input
+                  id="debito-vencimento"
                   type="date"
                   value={form.data_vencimento}
                   onChange={(e) =>
@@ -384,13 +367,12 @@ export default function GestaoDebitosPage() {
                     }))
                   }
                   required
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+                  className="ol-campo"
                 />
               </div>
             </div>
 
-            {/* Rodapé do card */}
-            <div className="border-t border-slate-100 px-6 py-4 flex justify-end gap-3 bg-slate-50">
+            <div className="mt-6 pt-5 border-t border-linha flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -398,131 +380,113 @@ export default function GestaoDebitosPage() {
                   setBuscaPaciente("");
                   setErro(null);
                 }}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-100 transition-colors"
+                className="ol-botao"
               >
                 Limpar
               </button>
-              <button
-                type="submit"
-                disabled={salvando}
-                className="px-5 py-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-              >
-                {salvando ? "Salvando..." : "Registrar Débito"}
+              <button type="submit" disabled={salvando} className="ol-botao-primario">
+                {salvando ? "Registrando..." : "Registrar débito"}
               </button>
             </div>
           </form>
         )}
 
-        {/* ── Resumo ── */}
-        {!loading && totalEmAberto > 0 && (
-          <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-3 flex items-center justify-between">
-            <span className="text-sm text-red-700 font-medium">
-              Total em aberto
-            </span>
-            <span className="text-lg font-bold text-red-700">
-              {fmt(totalEmAberto)}
-            </span>
+        {/* ── Lista ── */}
+        <section aria-label="Débitos registrados" className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="search"
+              aria-label="Buscar débitos"
+              placeholder="Buscar por paciente ou descrição"
+              value={filtroBusca}
+              onChange={(e) => setFiltroBusca(e.target.value)}
+              className="ol-campo flex-1"
+            />
+            <select
+              aria-label="Filtrar por situação"
+              value={filtroStatus}
+              onChange={(e) => setFiltroStatus(e.target.value)}
+              className="ol-campo sm:w-56!"
+            >
+              <option value="todos">Todas as situações</option>
+              {Object.entries(ROTULO_STATUS_DEBITO).map(([valor, rotulo]) => (
+                <option key={valor} value={valor}>
+                  {rotulo}
+                </option>
+              ))}
+            </select>
           </div>
-        )}
 
-        {/* ── Filtros ── */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            placeholder="Buscar por paciente ou descrição..."
-            value={filtroBusca}
-            onChange={(e) => setFiltroBusca(e.target.value)}
-            className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-          />
-          <select
-            value={filtroStatus}
-            onChange={(e) => setFiltroStatus(e.target.value)}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
-          >
-            <option value="todos">Todos os status</option>
-            {Object.entries(ROTULO_STATUS_DEBITO).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>
-                {rotulo}
-              </option>
-            ))}
-          </select>
-        </div>
+          {loading ? (
+            <div className="ol-cartao p-6 space-y-5" aria-busy="true">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-10 rounded-md bg-slate-100 animate-pulse" />
+              ))}
+            </div>
+          ) : debitosFiltrados.length === 0 ? (
+            <div className="ol-cartao p-10 text-center text-sm text-tinta-2">
+              {debitos.length === 0
+                ? "Nenhum débito registrado ainda."
+                : "Nenhum débito com esses filtros. Limpe a busca ou troque a situação."}
+            </div>
+          ) : (
+            <ul className="ol-cartao px-5">
+              {debitosFiltrados.map((d) => {
+                const pendente = debitoPendente(d);
+                return (
+                  <li
+                    key={d.id}
+                    className="py-4 flex flex-wrap sm:flex-nowrap items-center gap-x-6 gap-y-3 border-b border-linha last:border-0"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-slate-800 truncate">
+                        {d.paciente_nome ?? "—"}
+                      </p>
+                      <p className="text-sm text-tinta-2 truncate">
+                        {d.descricao}
+                        {d.procedimento_nome && (
+                          <span className="ml-2 text-xs text-tinta-3">
+                            · do catálogo
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tinta-3">
+                        <SituacaoDebito status={d.status} />
+                        <span>Vence {fmtData(d.data_vencimento)}</span>
+                        {pendente && d.saldo_devedor !== d.valor_total && (
+                          <span className="ol-num">
+                            Total {fmt(d.valor_total)}
+                          </span>
+                        )}
+                      </p>
+                    </div>
 
-        {/* ── Lista de débitos ── */}
-        {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl h-20 animate-pulse border border-slate-100"
-              />
-            ))}
-          </div>
-        ) : debitosFiltrados.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-12 text-center text-slate-400 text-sm">
-            Nenhum débito encontrado.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {debitosFiltrados.map((d) => (
-              <div
-                key={d.id}
-                className="bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-4 flex items-start justify-between gap-4"
-              >
-                <div className="min-w-0 flex-1">
-                  {/* Paciente */}
-                  <p className="text-xs font-semibold text-indigo-600 mb-0.5">
-                    {d.paciente_nome ?? "—"}
-                  </p>
-                  {/* Descrição + badge */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-slate-800 truncate">
-                      {d.descricao}
-                      {d.procedimento_nome && (
-                        <span className="ml-2 align-middle inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
-                          catálogo
+                    <div className="flex items-center gap-4 ml-auto">
+                      {pendente ? (
+                        <span className="ol-num text-sm font-semibold text-deve">
+                          {fmt(d.saldo_devedor)}
+                        </span>
+                      ) : (
+                        <span className="ol-num text-base text-tinta-2">
+                          {fmt(d.valor_total)}
                         </span>
                       )}
-                    </p>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${badgeStatusDebito(d.status)}`}
-                    >
-                      {rotuloStatusDebito(d.status)}
-                    </span>
-                  </div>
-                  {/* Metadados */}
-                  <div className="flex gap-4 mt-1 text-xs text-slate-400 flex-wrap">
-                    <span>Vence {fmtData(d.data_vencimento)}</span>
-                    <span>Total: {fmt(d.valor_total)}</span>
-                    {d.saldo_devedor !== d.valor_total && (
-                      <span className="text-red-500 font-medium">
-                        Saldo: {fmt(d.saldo_devedor)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="shrink-0 flex flex-col items-end gap-1.5">
-                  <p
-                    className={`text-base font-bold ${
-                      debitoPendente(d) ? "text-red-600" : "text-green-600"
-                    }`}
-                  >
-                    {fmt(d.saldo_devedor)}
-                  </p>
-                  {/* CT-002: selecionar o débito → criar parcelamento */}
-                  {podeFinanceiro && debitoPendente(d) && (
-                    <Link
-                      href={`/parcelamentos?paciente_id=${d.paciente_id}&debito_id=${d.id}`}
-                      className="text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors"
-                    >
-                      Parcelar
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                      {/* CT-002: selecionar o débito → criar parcelamento */}
+                      {podeFinanceiro && pendente && (
+                        <Link
+                          href={`/parcelamentos?paciente_id=${d.paciente_id}&debito_id=${d.id}`}
+                          className="ol-botao py-1.5! px-3.5! text-xs!"
+                        >
+                          Parcelar
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
 
       <DebitoDuplicadoDialog
@@ -532,6 +496,50 @@ export default function GestaoDebitosPage() {
         onDecidir={(decisao) => void enviarDebito(decisao)}
         onCancelar={() => setDuplicado(null)}
       />
+    </div>
+  );
+}
+
+// ── Peças visuais ─────────────────────────────────────────────────────────────
+
+const COR_SITUACAO: Record<string, string> = {
+  aberto: "bg-alerta",
+  parcialmente_pago: "bg-alerta",
+  vencido: "bg-deve",
+  pago: "bg-pago",
+  parcelado: "bg-anil",
+};
+
+function SituacaoDebito({ status }: { status: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-tinta-2">
+      <span
+        aria-hidden="true"
+        className={`size-1.5 rounded-full ${COR_SITUACAO[status] ?? "bg-tinta-3"}`}
+      />
+      {rotuloStatusDebito(status)}
+    </span>
+  );
+}
+
+function Avisos({
+  sucesso,
+  erro,
+}: {
+  sucesso: string | null;
+  erro: string | null;
+}) {
+  if (!sucesso && !erro) return null;
+  return (
+    <div
+      role={erro ? "alert" : "status"}
+      className={`rounded-lg border px-4 py-3 text-sm ${
+        erro
+          ? "border-red-200 bg-red-50 text-red-700"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {erro ?? sucesso}
     </div>
   );
 }

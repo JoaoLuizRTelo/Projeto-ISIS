@@ -176,7 +176,12 @@ def update_agendamento(
             raise ValidationError("Agendamento não encontrado")
 
         sql = f"UPDATE agendamentos SET {', '.join(updates)} WHERE id = %s RETURNING *"
-        cur.execute(sql, params)
+        try:
+            cur.execute(sql, params)
+        except psycopg2.errors.UniqueViolation as exc:
+            # Remarcar para um horário ocupado, ou reabrir uma consulta
+            # cancelada cujo horário já foi reaproveitado.
+            raise ConflictError("Horário já agendado para este dentista") from exc
         agendamento = cur.fetchone()
 
         # Busca dados completos com joins
@@ -279,8 +284,15 @@ def confirm_agendamento(dsn: str, agendamento_id: int) -> Dict[str, Any]:
         if not agendamento:
             raise ValidationError("Agendamento não encontrado")
 
+        # `confirmado`/`data_confirmacao` (Fig. 4) registram que o paciente
+        # confirmou presença e quando; o estado corrente continua em `status`.
         cur.execute(
-            "UPDATE agendamentos SET status = 'confirmado' WHERE id = %s",
+            """
+            UPDATE agendamentos
+            SET status = 'confirmado', confirmado = TRUE,
+                data_confirmacao = COALESCE(data_confirmacao, CURRENT_TIMESTAMP)
+            WHERE id = %s
+            """,
             (agendamento_id,),
         )
 

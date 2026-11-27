@@ -415,14 +415,72 @@ def _restaurar_debito(cur, parcelamento: Dict[str, Any]) -> None:
     )
 
 
+def _forma_pagamento(cur, forma_pagamento_id: Any) -> Dict[str, Any]:
+    """Busca a forma de pagamento; obrigatória porque vira `tipo_pagamento`."""
+    if not forma_pagamento_id:
+        raise ValidationError("Informe a forma de pagamento")
+    cur.execute(
+        "SELECT id, codigo FROM FormasPagamentos WHERE id = %s",
+        (forma_pagamento_id,),
+    )
+    forma = cur.fetchone()
+    if not forma:
+        raise ValidationError("Forma de pagamento inválida")
+    return forma
+
+
+def _registrar_recebimento_parcela(
+    cur,
+    parcela: Dict[str, Any],
+    parcelamento: Dict[str, Any],
+    valor: Decimal,
+    forma: Dict[str, Any],
+    usuario_id: Optional[int],
+    observacao: str,
+) -> None:
+    """Grava o pagamento da parcela em `pagamentos`, que é a fonte da receita.
+
+    Sem esta linha o recebimento existia só em `parcelas` e ficava fora do
+    painel e dos relatórios. `debito_id` fica NULL pelo mesmo motivo da
+    entrada: o trigger `atualizar_saldo_debito` descontaria de novo um saldo
+    que já foi transferido para o parcelamento.
+    """
+    referencia = (
+        f"Parcela {parcela['numero_parcela']}/{parcelamento['quantidade_parcelas']} "
+        f"do parcelamento #{parcelamento['id']}"
+    )
+    is_permuta = forma["codigo"] == "permuta"
+    cur.execute(
+        """
+        INSERT INTO pagamentos
+            (debito_id, parcelamento_id, parcela_id, paciente_id, valor_pagamento,
+             tipo_pagamento, data_pagamento, recebido_por, observacoes,
+             is_permuta, descricao_permuta, forma_pagamento_id)
+        VALUES (NULL, %s, %s, %s, %s, %s, CURRENT_DATE, %s, %s, %s, %s, %s)
+        """,
+        (
+            parcelamento["id"],
+            parcela["id"],
+            parcelamento["paciente_id"],
+            valor,
+            forma["codigo"],
+            usuario_id,
+            f"{referencia} — {observacao}" if observacao else referencia,
+            is_permuta,
+            referencia if is_permuta else None,
+            forma["id"],
+        ),
+    )
+
+
 def pagar_parcela(
     dsn: str,
     parcela_id: int,
     dados: Dict[str, Any],
     usuario_id: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Registra o pagamento de uma parcela."""
-    valor_pago = Decimal(str(dados.get("valor_pago", 0)))
+    """Registra o pagamento de uma parcela (na parcela e em `pagamentos`)."""
+    valor_pago = _decimal(dados.get("valor_pago") or 0, "valor pago")
     forma_pagamento_id = dados.get("forma_pagamento_id")
     observacao = dados.get("observacao", "")
 
@@ -432,13 +490,14 @@ def pagar_parcela(
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        # Busca a parcela
+        # FOR UPDATE: dois cliques simultâneos não pagam a mesma parcela duas vezes.
         cur.execute(
             """
-            SELECT pa.*, p.id as parcelamento_id
+            SELECT pa.*, p.paciente_id, p.quantidade_parcelas
             FROM parcelas pa
             JOIN parcelamentos p ON p.id = pa.parcelamento_id
             WHERE pa.id = %s
+            FOR UPDATE OF pa
             """,
             (parcela_id,),
         )
@@ -452,6 +511,8 @@ def pagar_parcela(
 
         if parcela["status"] == "cancelado":
             raise ValidationError("Esta parcela foi cancelada")
+
+        forma = _forma_pagamento(cur, forma_pagamento_id)
 
         # Atualiza a parcela
         cur.execute(
@@ -471,8 +532,22 @@ def pagar_parcela(
         )
         parcela_atualizada = cur.fetchone()
 
-        # Verifica se todas as parcelas foram pagas para quitar o parcelamento
         parcelamento_id = parcela["parcelamento_id"]
+        _registrar_recebimento_parcela(
+            cur,
+            parcela,
+            {
+                "id": parcelamento_id,
+                "paciente_id": parcela["paciente_id"],
+                "quantidade_parcelas": parcela["quantidade_parcelas"],
+            },
+            valor_pago,
+            forma,
+            usuario_id,
+            observacao,
+        )
+
+        # Verifica se todas as parcelas foram pagas para quitar o parcelamento
         cur.execute(
             """
             SELECT COUNT(*) as total, 
@@ -519,15 +594,14 @@ def quitar_parcelamento(
 ) -> Dict[str, Any]:
     """Quita todas as parcelas pendentes de um parcelamento."""
     forma_pagamento_id = dados.get("forma_pagamento_id")
-    valor_total_pago = Decimal(str(dados.get("valor_total_pago", 0)))
+    valor_total_pago = _decimal(dados.get("valor_total_pago") or 0, "valor pago")
     observacao = dados.get("observacao", "Quitação antecipada")
 
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
 
-        # Busca o parcelamento
         cur.execute(
-            "SELECT * FROM parcelamentos WHERE id = %s",
+            "SELECT * FROM parcelamentos WHERE id = %s FOR UPDATE",
             (parcelamento_id,),
         )
         parcelamento = cur.fetchone()
@@ -555,16 +629,26 @@ def quitar_parcelamento(
         if not parcelas_pendentes:
             raise ValidationError("Não há parcelas pendentes para quitar")
 
-        # Calcula valor restante
         valor_restante = sum(Decimal(str(p["valor"])) for p in parcelas_pendentes)
 
-        # Se não informou valor, usa o valor restante
+        # Quitar é pagar o que resta: omitir o valor significa o saldo cheio, e
+        # qualquer outro valor é recusado. Aceitar menos apagaria a diferença —
+        # as parcelas virariam `pago` e o débito de origem seria quitado junto,
+        # sem registro do que deixou de entrar. Desconto de quitação, se um dia
+        # existir, precisa de campo próprio (quem autorizou e por quê), não de
+        # um valor_pago menor.
         if valor_total_pago <= 0:
             valor_total_pago = valor_restante
+        elif valor_total_pago != valor_restante:
+            raise ValidationError(
+                "A quitação deve corresponder ao saldo restante "
+                f"({notificacoes_service.formatar_moeda(valor_restante)})"
+            )
 
-        # Distribui o pagamento entre as parcelas
-        valor_por_parcela = valor_total_pago / len(parcelas_pendentes)
+        forma = _forma_pagamento(cur, forma_pagamento_id)
 
+        # Uma linha em `pagamentos` por parcela, e não uma só pelo total: cada
+        # recebimento fica ligado à parcela que quitou.
         for parcela in parcelas_pendentes:
             cur.execute(
                 """
@@ -579,12 +663,21 @@ def quitar_parcelamento(
                 WHERE id = %s
                 """,
                 (
-                    round(valor_por_parcela, 2),
+                    parcela["valor"],
                     forma_pagamento_id,
                     usuario_id,
                     observacao,
                     parcela["id"],
                 ),
+            )
+            _registrar_recebimento_parcela(
+                cur,
+                parcela,
+                parcelamento,
+                Decimal(str(parcela["valor"])),
+                forma,
+                usuario_id,
+                observacao,
             )
 
         # Atualiza status do parcelamento

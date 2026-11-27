@@ -89,7 +89,7 @@ export default function ProcedimentosPage() {
   const ativos = procedimentos.filter((p) => p.ativo).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
+    <div className="min-h-screen p-6">
       <div className="max-w-5xl mx-auto">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
