@@ -20,6 +20,8 @@ PERFIS = ("admin", "dentista", "secretaria", "paciente")
 # Atalhos usados nas rotas.
 PERFIS_CLINICA = ("admin", "dentista", "secretaria")
 PERFIS_FINANCEIRO = ("admin", "secretaria")
+# Prontuário (histórico clínico): leitura e escrita só para a equipe clínica.
+PERFIS_PRONTUARIO = ("admin", "dentista")
 
 
 def _autenticar() -> None:

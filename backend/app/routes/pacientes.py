@@ -5,7 +5,7 @@ import json
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from ..services import lgpd_service, pacientes_service
-from ..utils.auth import PERFIS_CLINICA, require_role, require_token
+from ..utils.auth import PERFIS_CLINICA, PERFIS_PRONTUARIO, require_role, require_token
 from ..utils.json_encoder import CustomJSONEncoder
 
 bp = Blueprint("pacientes", __name__, url_prefix="/api/pacientes")
@@ -30,8 +30,11 @@ def listar_pacientes():
 @bp.route("/<int:paciente_id>", methods=["GET"])
 @require_token
 def obter_paciente(paciente_id: int):
+    # A ficha é da recepção também, mas o prontuário embutido nela não.
     resultado = pacientes_service.get_paciente(
-        current_app.config["DATABASE_URL"], paciente_id
+        current_app.config["DATABASE_URL"],
+        paciente_id,
+        incluir_historico=getattr(request, "tipo_usuario", None) in PERFIS_PRONTUARIO,
     )
     return jsonify(resultado), 200
 
@@ -104,7 +107,7 @@ def registrar_consentimento(paciente_id: int):
 
 # A exportação leva o prontuário: só quem escreve no prontuário.
 @bp.route("/<int:paciente_id>/exportar", methods=["GET"])
-@require_role("admin", "dentista")
+@require_role(*PERFIS_PRONTUARIO)
 def exportar_dados(paciente_id: int):
     dados = lgpd_service.exportar_dados(
         current_app.config["DATABASE_URL"],

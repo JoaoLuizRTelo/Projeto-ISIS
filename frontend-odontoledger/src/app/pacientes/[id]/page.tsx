@@ -58,7 +58,8 @@ interface DetalhesPaciente {
   // `valorTotalDebito` da Fig. 4 — derivado de SUM(saldo_devedor) no backend.
   valor_total_debito: number;
   agendamentos: Agendamento[];
-  historico: RegistroHistorico[];
+  // Ausente para a secretária: o backend só envia o prontuário a admin e dentista.
+  historico?: RegistroHistorico[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -127,7 +128,7 @@ export default function DetalhePacientePage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [lembreteAberto, setLembreteAberto] = useState(false);
-  const { podeFinanceiro } = usePermissoes();
+  const { podeFinanceiro, podeProntuario } = usePermissoes();
 
   const carregar = useCallback(() => {
     if (!id) return;
@@ -186,7 +187,7 @@ export default function DetalhePacientePage() {
       </div>
     );
 
-  const { paciente, debitos, agendamentos, historico } = dados;
+  const { paciente, debitos, agendamentos, historico = [] } = dados;
   const totalDevido = dados.valor_total_debito ?? 0;
 
   return (
@@ -251,7 +252,9 @@ export default function DetalhePacientePage() {
         </div>
 
         {/* Indicadores rápidos */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div
+          className={`grid grid-cols-2 gap-3 ${podeProntuario ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+        >
           <div className="bg-white rounded-xl shadow p-4">
             <p className="text-xs text-slate-400">1º atendimento</p>
             <p className="text-base font-semibold text-slate-800 mt-0.5">
@@ -264,12 +267,14 @@ export default function DetalhePacientePage() {
               {agendamentos.length}
             </p>
           </div>
-          <div className="bg-white rounded-xl shadow p-4">
-            <p className="text-xs text-slate-400">Histórico clínico</p>
-            <p className="text-base font-semibold text-slate-800 mt-0.5">
-              {historico.length}
-            </p>
-          </div>
+          {podeProntuario && (
+            <div className="bg-white rounded-xl shadow p-4">
+              <p className="text-xs text-slate-400">Histórico clínico</p>
+              <p className="text-base font-semibold text-slate-800 mt-0.5">
+                {historico.length}
+              </p>
+            </div>
+          )}
           <div
             className="bg-white rounded-xl shadow p-4"
           >
@@ -404,12 +409,14 @@ export default function DetalhePacientePage() {
           </Secao>
         </div>
 
-        {/* Histórico clínico — leitura e escrita (item 4 do backlog) */}
-        <HistoricoClinicoSecao
-          pacienteId={Number(id)}
-          historico={historico}
-          onAtualizado={carregar}
-        />
+        {/* Histórico clínico — só admin e dentista (a secretária não vê o prontuário) */}
+        {podeProntuario && (
+          <HistoricoClinicoSecao
+            pacienteId={Number(id)}
+            historico={historico}
+            onAtualizado={carregar}
+          />
+        )}
 
         <PrivacidadePacienteSecao
           pacienteId={paciente.id}

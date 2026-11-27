@@ -76,7 +76,12 @@ def list_pacientes(
     )
 
 
-def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
+def get_paciente(
+    dsn: str, paciente_id: int, incluir_historico: bool = True
+) -> Dict[str, Any]:
+    """Ficha do paciente. Com `incluir_historico=False` (perfil secretária) a
+    chave `historico` nem aparece na resposta: o prontuário é só da equipe
+    clínica."""
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM pacientes WHERE id = %s", (paciente_id,))
@@ -84,17 +89,19 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         if not paciente:
             raise NotFoundError("Paciente não encontrado")
 
-        cur.execute(
-            """
-            SELECT h.*, u.nome AS dentista_nome
-            FROM historico_clinico h
-            JOIN usuarios u ON u.id = h.dentista_id
-            WHERE h.paciente_id = %s
-            ORDER BY h.data_consulta DESC, h.id DESC
-            """,
-            (paciente_id,),
-        )
-        historico = cur.fetchall()
+        historico = None
+        if incluir_historico:
+            cur.execute(
+                """
+                SELECT h.*, u.nome AS dentista_nome
+                FROM historico_clinico h
+                JOIN usuarios u ON u.id = h.dentista_id
+                WHERE h.paciente_id = %s
+                ORDER BY h.data_consulta DESC, h.id DESC
+                """,
+                (paciente_id,),
+            )
+            historico = cur.fetchall()
 
         cur.execute(
             """
@@ -125,15 +132,15 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
             cur, paciente_id
         )
 
-    return serialize_record(
-        {
-            "paciente": paciente,
-            "historico": historico,
-            "debitos": debitos,
-            "valor_total_debito": valor_total_debito,
-            "agendamentos": agendamentos,
-        }
-    )
+    ficha: Dict[str, Any] = {
+        "paciente": paciente,
+        "debitos": debitos,
+        "valor_total_debito": valor_total_debito,
+        "agendamentos": agendamentos,
+    }
+    if incluir_historico:
+        ficha["historico"] = historico
+    return serialize_record(ficha)
 
 
 def create_paciente(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
