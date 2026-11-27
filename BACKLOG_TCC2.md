@@ -188,7 +188,7 @@ redações prontas para o texto e roteiro de resposta à banca em
 
 **Hoje:** `backend/app/db.py` abre **uma conexão nova por requisição** (sem pool) — primeiro gargalo esperado nos "20 usuários concorrentes"; o tempo de resposta nunca foi medido, apesar de o log já registrar a duração de cada requisição (`app/__init__.py:47`); a barra lateral fixa com expansão por *hover* não funciona bem em toque.
 
-- [ ] Pool de conexões (`psycopg2.pool` ou PgBouncer)
+- [x] **Pool de conexões.** Pool próprio (classe `_Pool` em `backend/app/db.py`), sem `psycopg2.pool` nem PgBouncer. Guarda até `DB_POOL_OCIOSAS` conexões ociosas por DSN (padrão 10) e reaproveita em ordem LIFO; não limita a concorrência (o excedente é fechado na devolução). Conexão parada há mais de 30 s é testada com `SELECT 1` antes do uso (dentro de uma requisição, o `set_config` da autoria já faz esse teste); conexão morta é descartada e substituída, em até 3 tentativas. `DB_POOL=0` desliga.
 - [ ] Medir tempo de resposta (< 2 s) a partir dos logs já existentes e registrar no TCC
 - [ ] Teste de carga com 20 usuários concorrentes
 - [ ] Menu mobile dedicado e verificação de responsividade em dispositivo real
