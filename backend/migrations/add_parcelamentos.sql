@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS parcelamentos (
     debito_id INTEGER REFERENCES debitos(id),
     valor_total NUMERIC(10, 2) NOT NULL,
     quantidade_parcelas INTEGER NOT NULL CHECK (quantidade_parcelas > 0),
-    taxa_juros NUMERIC(5, 2) DEFAULT 0.00,  -- Percentual de juros por parcela
+    taxa_juros NUMERIC(5, 2) DEFAULT 0.00,  -- Juros simples (%), aplicados uma única vez sobre o valor financiado (total − entrada), não por parcela
     valor_parcela NUMERIC(10, 2) NOT NULL,
     valor_total_com_juros NUMERIC(10, 2) NOT NULL,
     data_primeiro_vencimento DATE NOT NULL,

@@ -8,6 +8,9 @@ import {
   HistoricoClinicoSecao,
   type RegistroHistorico,
 } from "@/components/HistoricoClinicoSecao";
+import { LembreteCobrancaDialog } from "@/components/LembreteCobrancaDialog";
+import { PrivacidadePacienteSecao } from "@/components/PrivacidadePacienteSecao";
+import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -26,6 +29,9 @@ interface Paciente {
   profissao: string;
   data_primeiro_atendimento: string | null;
   data_criacao: string;
+  ativo: boolean;
+  motivo_inativacao: string | null;
+  data_anonimizacao: string | null;
 }
 
 interface Debito {
@@ -49,8 +55,11 @@ interface Agendamento {
 interface DetalhesPaciente {
   paciente: Paciente;
   debitos: Debito[];
+  // `valorTotalDebito` da Fig. 4 — derivado de SUM(saldo_devedor) no backend.
+  valor_total_debito: number;
   agendamentos: Agendamento[];
-  historico: RegistroHistorico[];
+  // Ausente para a secretária: o backend só envia o prontuário a admin e dentista.
+  historico?: RegistroHistorico[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -118,6 +127,8 @@ export default function DetalhePacientePage() {
   const [dados, setDados] = useState<DetalhesPaciente | null>(null);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [lembreteAberto, setLembreteAberto] = useState(false);
+  const { podeFinanceiro, podeProntuario } = usePermissoes();
 
   const carregar = useCallback(() => {
     if (!id) return;
@@ -134,14 +145,14 @@ export default function DetalhePacientePage() {
 
   if (loading)
     return (
-      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   if (erro || !dados)
     return (
-      <div className="bg-slate-50 flex flex-col items-center justify-center gap-3">
+      <div className="flex flex-col items-center justify-center gap-3">
         <p className="text-red-600 text-sm">{erro ?? "Erro desconhecido."}</p>
         <button
           onClick={() => router.back()}
@@ -176,11 +187,11 @@ export default function DetalhePacientePage() {
       </div>
     );
 
-  const { paciente, debitos, agendamentos, historico } = dados;
-  const totalDevido = debitos.reduce((acc, d) => acc + d.saldo_devedor, 0);
+  const { paciente, debitos, agendamentos, historico = [] } = dados;
+  const totalDevido = dados.valor_total_debito ?? 0;
 
   return (
-    <div className="bg-slate-50 p-6">
+    <div className="p-6">
       <div className="max-w-5xl mx-auto space-y-5">
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-4">
@@ -220,6 +231,15 @@ export default function DetalhePacientePage() {
               </h1>
               <p className="text-sm text-slate-400">
                 Cadastrado em {formatarData(paciente.data_criacao)}
+                {paciente.data_anonimizacao ? (
+                  <span className="ml-2 text-xs font-medium text-red-700 bg-red-50 rounded-full px-2 py-0.5">
+                    anonimizado
+                  </span>
+                ) : !paciente.ativo ? (
+                  <span className="ml-2 text-xs font-medium text-amber-800 bg-amber-50 rounded-full px-2 py-0.5">
+                    inativo
+                  </span>
+                ) : null}
               </p>
             </div>
           </div>
@@ -232,7 +252,9 @@ export default function DetalhePacientePage() {
         </div>
 
         {/* Indicadores rápidos */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div
+          className={`grid grid-cols-2 gap-3 ${podeProntuario ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+        >
           <div className="bg-white rounded-xl shadow p-4">
             <p className="text-xs text-slate-400">1º atendimento</p>
             <p className="text-base font-semibold text-slate-800 mt-0.5">
@@ -245,14 +267,16 @@ export default function DetalhePacientePage() {
               {agendamentos.length}
             </p>
           </div>
-          <div className="bg-white rounded-xl shadow p-4">
-            <p className="text-xs text-slate-400">Histórico clínico</p>
-            <p className="text-base font-semibold text-slate-800 mt-0.5">
-              {historico.length}
-            </p>
-          </div>
+          {podeProntuario && (
+            <div className="bg-white rounded-xl shadow p-4">
+              <p className="text-xs text-slate-400">Histórico clínico</p>
+              <p className="text-base font-semibold text-slate-800 mt-0.5">
+                {historico.length}
+              </p>
+            </div>
+          )}
           <div
-            className={`rounded-xl shadow p-4 ${totalDevido > 0 ? "bg-red-50 border-l-4 border-red-500" : "bg-white"}`}
+            className="bg-white rounded-xl shadow p-4"
           >
             <p className="text-xs text-slate-400">Total em débitos</p>
             <p
@@ -298,7 +322,15 @@ export default function DetalhePacientePage() {
 
           {/* Débitos */}
           <Secao titulo={`Débitos em aberto (${debitos.length})`}>
-            <div className="mb-3 flex justify-end">
+            <div className="mb-3 flex flex-wrap justify-end gap-2">
+              {podeFinanceiro && totalDevido > 0 && (
+                <button
+                  onClick={() => setLembreteAberto(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors"
+                >
+                  Lembrete de cobrança
+                </button>
+              )}
               <Link
                 href={`/pacientes/${paciente.id}/debitos`}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors"
@@ -377,13 +409,30 @@ export default function DetalhePacientePage() {
           </Secao>
         </div>
 
-        {/* Histórico clínico — leitura e escrita (item 4 do backlog) */}
-        <HistoricoClinicoSecao
-          pacienteId={Number(id)}
-          historico={historico}
+        {/* Histórico clínico — só admin e dentista (a secretária não vê o prontuário) */}
+        {podeProntuario && (
+          <HistoricoClinicoSecao
+            pacienteId={Number(id)}
+            historico={historico}
+            onAtualizado={carregar}
+          />
+        )}
+
+        <PrivacidadePacienteSecao
+          pacienteId={paciente.id}
+          ativo={paciente.ativo}
+          anonimizado={Boolean(paciente.data_anonimizacao)}
+          motivoInativacao={paciente.motivo_inativacao}
           onAtualizado={carregar}
         />
       </div>
+
+      {lembreteAberto && (
+        <LembreteCobrancaDialog
+          pacienteId={paciente.id}
+          onFechar={() => setLembreteAberto(false)}
+        />
+      )}
     </div>
   );
 }

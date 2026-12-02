@@ -8,6 +8,7 @@ from psycopg2.extras import RealDictCursor
 from ..db import get_connection
 from ..errors import ConflictError, NotFoundError, ValidationError
 from ..utils.serializers import serialize_record
+from . import debitos_service
 
 
 def list_pacientes(
@@ -17,11 +18,20 @@ def list_pacientes(
     paciente_id: int | None = None,
     nome: str | None = None,
     cpf: str | None = None,
+    situacao: str = "ativos",
 ) -> Dict[str, Any]:
     offset = (page - 1) * limit
 
+    filtro_situacao = {
+        "ativos": "ativo = TRUE",
+        "inativos": "ativo = FALSE",
+        "todos": "TRUE",
+    }
+    if situacao not in filtro_situacao:
+        raise ValidationError("Situação inválida. Use: ativos, inativos ou todos")
+
     # Construir WHERE clause dinamicamente
-    where_clauses = ["ativo = TRUE"]
+    where_clauses = [filtro_situacao[situacao]]
     params: List[Any] = []
 
     if paciente_id is not None:
@@ -50,7 +60,8 @@ def list_pacientes(
         # Query principal com filtros
         cur.execute(
             f"""
-            SELECT id, nome, cpf, email, telefone, cidade, data_primeiro_atendimento
+            SELECT id, nome, cpf, email, telefone, cidade, data_primeiro_atendimento,
+                   ativo, data_inativacao, data_anonimizacao
             FROM pacientes
             WHERE {where_sql}
             ORDER BY nome ASC
@@ -65,7 +76,12 @@ def list_pacientes(
     )
 
 
-def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
+def get_paciente(
+    dsn: str, paciente_id: int, incluir_historico: bool = True
+) -> Dict[str, Any]:
+    """Ficha do paciente. Com `incluir_historico=False` (perfil secretária) a
+    chave `historico` nem aparece na resposta: o prontuário é só da equipe
+    clínica."""
     with get_connection(dsn) as conn:
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM pacientes WHERE id = %s", (paciente_id,))
@@ -73,22 +89,24 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         if not paciente:
             raise NotFoundError("Paciente não encontrado")
 
-        cur.execute(
-            """
-            SELECT h.*, u.nome AS dentista_nome
-            FROM historico_clinico h
-            JOIN usuarios u ON u.id = h.dentista_id
-            WHERE h.paciente_id = %s
-            ORDER BY h.data_consulta DESC, h.id DESC
-            """,
-            (paciente_id,),
-        )
-        historico = cur.fetchall()
+        historico = None
+        if incluir_historico:
+            cur.execute(
+                """
+                SELECT h.*, u.nome AS dentista_nome
+                FROM historico_clinico h
+                JOIN usuarios u ON u.id = h.dentista_id
+                WHERE h.paciente_id = %s
+                ORDER BY h.data_consulta DESC, h.id DESC
+                """,
+                (paciente_id,),
+            )
+            historico = cur.fetchall()
 
         cur.execute(
             """
             SELECT * FROM debitos
-            WHERE paciente_id = %s AND status != 'pago'
+            WHERE paciente_id = %s AND status NOT IN ('pago', 'parcelado')
             ORDER BY data_vencimento DESC
             """,
             (paciente_id,),
@@ -108,14 +126,21 @@ def get_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
         )
         agendamentos = cur.fetchall()
 
-    return serialize_record(
-        {
-            "paciente": paciente,
-            "historico": historico,
-            "debitos": debitos,
-            "agendamentos": agendamentos,
-        }
-    )
+        # `valorTotalDebito` da Fig. 4: derivado de SUM(saldo_devedor), sem
+        # coluna redundante em `pacientes` (ver debitos_service).
+        valor_total_debito = debitos_service.calcular_valor_total_debito(
+            cur, paciente_id
+        )
+
+    ficha: Dict[str, Any] = {
+        "paciente": paciente,
+        "debitos": debitos,
+        "valor_total_debito": valor_total_debito,
+        "agendamentos": agendamentos,
+    }
+    if incluir_historico:
+        ficha["historico"] = historico
+    return serialize_record(ficha)
 
 
 def create_paciente(dsn: str, dados: Dict[str, Any]) -> Dict[str, Any]:
@@ -177,7 +202,6 @@ ALLOWED_PACIENTE_FIELDS = {
     "rg",
     "profissao",
     "data_primeiro_atendimento",
-    "ativo",
 }
 
 
@@ -220,3 +244,81 @@ def update_paciente(
             {"id": paciente[0], "nome": paciente[1], "email": paciente[2]}
         ),
     }
+
+
+def inativar_paciente(
+    dsn: str, paciente_id: int, dados: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Tira o paciente das listas sem apagar nada (prontuário e financeiro ficam).
+
+    Débito em aberto não impede: a cobrança continua. Agendamento futuro
+    impede, porque o horário ficaria preso a um cadastro que ninguém vê.
+    """
+    motivo = (dados.get("motivo") or "").strip()
+    if not motivo:
+        raise ValidationError("Informe o motivo da inativação")
+
+    with get_connection(dsn) as conn:
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT id, ativo FROM pacientes WHERE id = %s FOR UPDATE", (paciente_id,))
+        paciente = cur.fetchone()
+        if not paciente:
+            raise NotFoundError("Paciente não encontrado")
+        if not paciente["ativo"]:
+            raise ConflictError("O paciente já está inativo")
+
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n FROM agendamentos
+            WHERE paciente_id = %s AND data_agendamento >= CURRENT_DATE
+              AND status IN ('pendente', 'confirmado')
+            """,
+            (paciente_id,),
+        )
+        futuros = cur.fetchone()["n"]
+        if futuros:
+            raise ConflictError(
+                f"O paciente tem {futuros} agendamento(s) futuro(s). Cancele antes de inativar."
+            )
+
+        cur.execute(
+            """
+            UPDATE pacientes
+            SET ativo = FALSE, data_inativacao = CURRENT_TIMESTAMP, motivo_inativacao = %s
+            WHERE id = %s
+            RETURNING id, nome, ativo, data_inativacao, motivo_inativacao
+            """,
+            (motivo, paciente_id),
+        )
+        resultado = cur.fetchone()
+
+    return {"mensagem": "Paciente inativado", "paciente": serialize_record(resultado)}
+
+
+def reativar_paciente(dsn: str, paciente_id: int) -> Dict[str, Any]:
+    with get_connection(dsn) as conn:
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute(
+            "SELECT id, ativo, data_anonimizacao FROM pacientes WHERE id = %s FOR UPDATE",
+            (paciente_id,),
+        )
+        paciente = cur.fetchone()
+        if not paciente:
+            raise NotFoundError("Paciente não encontrado")
+        if paciente["data_anonimizacao"]:
+            raise ConflictError("Paciente anonimizado não pode ser reativado")
+        if paciente["ativo"]:
+            raise ConflictError("O paciente já está ativo")
+
+        cur.execute(
+            """
+            UPDATE pacientes
+            SET ativo = TRUE, data_inativacao = NULL, motivo_inativacao = NULL
+            WHERE id = %s
+            RETURNING id, nome, ativo
+            """,
+            (paciente_id,),
+        )
+        resultado = cur.fetchone()
+
+    return {"mensagem": "Paciente reativado", "paciente": serialize_record(resultado)}

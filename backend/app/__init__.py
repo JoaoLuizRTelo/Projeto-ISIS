@@ -28,6 +28,9 @@ def create_app(env_name: str | None = None) -> Flask:
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        # Sem isto o navegador esconde o nome do arquivo dos downloads
+        # (contrato em PDF, exportação de dados).
+        expose_headers=["Content-Disposition"],
     )
     configure_logging(app)
     _register_request_logging(app)

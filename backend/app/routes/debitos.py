@@ -28,6 +28,16 @@ def listar_debitos_paciente(paciente_id: int):
     return jsonify(resultado), 200
 
 
+@bp.route("/paciente/<int:paciente_id>/total", methods=["GET"])
+@require_token
+def total_debito_paciente(paciente_id: int):
+    """`valorTotalDebito` do Paciente (Fig. 4) — derivado, não armazenado."""
+    resultado = debitos_service.obter_valor_total_debito(
+        current_app.config["DATABASE_URL"], paciente_id
+    )
+    return jsonify(resultado), 200
+
+
 @bp.route("", methods=["POST"])
 @require_role(*PERFIS_FINANCEIRO)
 def criar_debito():

@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useAuthStore } from "@/store/auth";
 import { odontoledgerApi } from "@/lib/api";
+import PainelIndicadores from "@/components/PainelIndicadores";
 
 const DEBITOS_REFRESH_INTERVAL = 10 * 60 * 1000;
 
@@ -32,90 +33,17 @@ function dataHoje() {
     weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
   });
-}
-
-// Ícones SVG inline
-function IconCalendar() {
-  return (
-    <svg
-      className="w-6 h-6"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-      />
-    </svg>
-  );
-}
-
-function IconUsers() {
-  return (
-    <svg
-      className="w-6 h-6"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m4-4a4 4 0 100-8 4 4 0 000 8z"
-      />
-    </svg>
-  );
-}
-
-function IconTrendingUp() {
-  return (
-    <svg
-      className="w-6 h-6"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-      />
-    </svg>
-  );
-}
-
-function IconAlertCircle() {
-  return (
-    <svg
-      className="w-6 h-6"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={1.8}
-        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-      />
-    </svg>
-  );
 }
 
 function IconRefresh({ spinning }: { spinning: boolean }) {
   return (
     <svg
-      className={`w-4 h-4 ${spinning ? "animate-spin" : ""}`}
+      className={`w-3.5 h-3.5 ${spinning ? "animate-spin" : ""}`}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
+      aria-hidden="true"
     >
       <path
         strokeLinecap="round"
@@ -127,18 +55,13 @@ function IconRefresh({ spinning }: { spinning: boolean }) {
   );
 }
 
-function SkeletonCard() {
-  return (
-    <div className="rounded-2xl bg-white border border-slate-100 p-5 shadow-sm animate-pulse">
-      <div className="flex items-center justify-between mb-4">
-        <div className="h-3 w-28 bg-slate-200 rounded" />
-        <div className="h-10 w-10 bg-slate-100 rounded-xl" />
-      </div>
-      <div className="h-8 w-24 bg-slate-200 rounded mb-2" />
-      <div className="h-2 w-16 bg-slate-100 rounded" />
-    </div>
-  );
-}
+// Bordas internas do painel de resumo: 1 coluna → 2 → 4.
+const DIVISORIAS = [
+  "",
+  "border-t sm:border-t-0 sm:border-l",
+  "border-t lg:border-t-0 lg:border-l",
+  "border-t sm:border-l lg:border-t-0",
+];
 
 export default function DashboardPage() {
   const { token, usuario } = useAuthStore();
@@ -202,239 +125,120 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [token, fetchTotalDevido]);
 
-  const cards = [
+  const horaAtualizacao = ultimaAtualizacao?.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const resumo = [
     {
-      label: "Agendamentos hoje",
-      value: data.agendamentos_hoje.toString(),
-      icon: <IconCalendar />,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-500",
-      accent: "from-blue-500 to-blue-400",
-      href: "/agendamentos",
+      rotulo: "Agendamentos hoje",
+      valor: data.agendamentos_hoje.toString(),
+      rodape: (
+        <Link href="/agendamentos" className="ol-link">
+          Abrir agenda
+        </Link>
+      ),
     },
     {
-      label: "Receita do dia",
-      value: formatCurrency(data.receita_dia),
-      icon: <IconTrendingUp />,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-500",
-      accent: "from-emerald-500 to-emerald-400",
-      href: null,
+      rotulo: "Recebido hoje",
+      valor: formatCurrency(data.receita_dia),
+      rodape: <span>Pagamentos, entradas e parcelas</span>,
     },
     {
-      label: "Total em débitos",
-      value: loadingDebitos ? null : formatCurrency(data.total_devido),
-      icon: <IconAlertCircle />,
-      iconBg: "bg-red-50",
-      iconColor: "text-red-500",
-      accent: "from-red-500 to-rose-400",
-      href: null,
-      isDebito: true,
+      rotulo: "Em débitos",
+      valor: loadingDebitos ? null : formatCurrency(data.total_devido),
+      devido: true,
+      rodape: (
+        <span className="inline-flex items-center gap-2">
+          {horaAtualizacao ? `Atualizado às ${horaAtualizacao}` : "—"}
+          <button
+            onClick={fetchTotalDevido}
+            disabled={loadingDebitos}
+            aria-label="Atualizar total em débitos"
+            className="p-1 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-anil"
+          >
+            <IconRefresh spinning={loadingDebitos} />
+          </button>
+        </span>
+      ),
     },
     {
-      label: "Total de pacientes",
-      value: data.pacientes_ativos.toString(),
-      icon: <IconUsers />,
-      iconBg: "bg-violet-50",
-      iconColor: "text-violet-500",
-      accent: "from-violet-500 to-violet-400",
-      href: "/pacientes",
+      rotulo: "Pacientes",
+      valor: data.pacientes_ativos.toString(),
+      rodape: (
+        <Link href="/pacientes" className="ol-link">
+          Ver lista
+        </Link>
+      ),
     },
   ];
 
   return (
-    <div className=" bg-slate-50">
-      {/* Hero header */}
-      <div className="bg-linear-to-br from-indigo-800 via-[#a2a8ce] to-[#9da5cb] px-6 pt-8 pb-20">
-        <div className="max-w-6xl mx-auto">
-          <p className="text-blue-200 text-sm font-medium mb-1 capitalize">
-            {dataHoje()}
-          </p>
-          <h1 className="text-3xl font-bold text-white tracking-tight">
-            {usuario ? saudacao(usuario.nome) : "Dashboard"} 👋
-          </h1>
-          <p className="text-blue-200 text-sm mt-1">
-            Aqui está o resumo de hoje da sua clínica.
-          </p>
-        </div>
-      </div>
+    <div className="ol-pagina md:pl-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm text-tinta-3 first-letter:uppercase">
+              {dataHoje()}
+            </p>
+            <h1 className="mt-0.5 text-2xl font-bold text-slate-800">
+              {usuario ? saudacao(usuario.nome) : "Início"}
+            </h1>
+          </div>
+          <nav aria-label="Atalhos" className="flex flex-wrap gap-2">
+            <Link href="/agendamentos" className="ol-botao-primario">
+              Novo agendamento
+            </Link>
+            <Link href="/pacientes/cadastro" className="ol-botao">
+              Cadastrar paciente
+            </Link>
+          </nav>
+        </header>
 
-      {/* Cards sobrepostos ao header */}
-      <div className="max-w-6xl mx-auto px-6 -mt-12">
         {error && (
-          <div className="mb-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
-            <IconAlertCircle />
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center gap-4"
+          >
             {error}
-            <button
-              onClick={fetchDashboardData}
-              className="ml-auto underline text-red-600 hover:text-red-800"
-            >
+            <button onClick={fetchDashboardData} className="ol-link ml-auto">
               Tentar novamente
             </button>
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
-            : cards.map((card) => (
-                <div
-                  key={card.label}
-                  className="relative rounded-2xl bg-white border border-slate-100 shadow-sm overflow-hidden group"
-                >
-                  {/* Barra de cor no topo */}
-                  <div className={`h-1 w-full bg-linear-to-r ${card.accent}`} />
-
-                  <div className="p-5">
-                    <div className="flex items-start justify-between mb-4">
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide leading-tight">
-                        {card.label}
-                      </p>
-                      <div
-                        className={`${card.iconBg} ${card.iconColor} p-2 rounded-xl`}
-                      >
-                        {card.icon}
-                      </div>
-                    </div>
-
-                    <p className="text-2xl font-bold text-slate-800 tabular-nums">
-                      {card.value ?? (
-                        <span className="text-base text-slate-400 font-normal">
-                          Atualizando...
-                        </span>
-                      )}
-                    </p>
-
-                    {/* Rodapé do card */}
-                    <div className="mt-3 flex items-center justify-between">
-                      {card.href ? (
-                        <Link
-                          href={card.href}
-                          className="text-xs text-blue-600 hover:text-blue-800 font-medium transition-colors"
-                        >
-                          Ver detalhes →
-                        </Link>
-                      ) : card.isDebito && ultimaAtualizacao ? (
-                        <span className="text-xs text-slate-400">
-                          Atualizado às{" "}
-                          {ultimaAtualizacao.toLocaleTimeString("pt-BR", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-
-                      {card.isDebito && (
-                        <button
-                          onClick={fetchTotalDevido}
-                          disabled={loadingDebitos}
-                          title="Atualizar agora"
-                          className="text-slate-400 hover:text-red-500 disabled:opacity-40 transition-colors"
-                        >
-                          <IconRefresh spinning={loadingDebitos} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-        </div>
-
-        {/* Atalhos rápidos */}
-        <div className="mt-8 mb-8">
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
-            Ações rápidas
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Link
-              href="/agendamentos"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-blue-300 hover:shadow-md transition-all group"
+        <section
+          aria-label="Resumo de hoje"
+          className="ol-cartao grid sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {resumo.map((item, i) => (
+            <div
+              key={item.rotulo}
+              className={`p-5 border-linha ${DIVISORIAS[i]}`}
             >
-              <span className="bg-blue-50 text-blue-500 p-2 rounded-lg group-hover:bg-blue-100 transition-colors">
-                <IconCalendar />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Novo Agendamento
-                </p>
-                <p className="text-xs text-slate-400">Agendar consulta</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-tinta-3">
+                {item.rotulo}
+              </p>
+              <div className="mt-3 min-h-10 flex items-center">
+                {loading || item.valor === null ? (
+                  <span className="block h-8 w-28 rounded-md bg-slate-100 animate-pulse" />
+                ) : item.devido ? (
+                  <span className="ol-num text-2xl font-bold text-deve">
+                    {item.valor}
+                  </span>
+                ) : (
+                  <span className="ol-num text-2xl font-bold text-slate-800">
+                    {item.valor}
+                  </span>
+                )}
               </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-blue-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
+              <div className="mt-3 text-xs text-tinta-3">{item.rodape}</div>
+            </div>
+          ))}
+        </section>
 
-            <Link
-              href="/pacientes/cadastro"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-violet-300 hover:shadow-md transition-all group"
-            >
-              <span className="bg-violet-50 text-violet-500 p-2 rounded-lg group-hover:bg-violet-100 transition-colors">
-                <IconUsers />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Cadastrar Paciente
-                </p>
-                <p className="text-xs text-slate-400">
-                  Adicionar novo paciente
-                </p>
-              </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-violet-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
-
-            <Link
-              href="/pacientes"
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-100 shadow-sm px-4 py-3.5 hover:border-emerald-300 hover:shadow-md transition-all group"
-            >
-              <span className="bg-emerald-50 text-emerald-500 p-2 rounded-lg group-hover:bg-emerald-100 transition-colors">
-                <IconTrendingUp />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-slate-700">
-                  Ver Pacientes
-                </p>
-                <p className="text-xs text-slate-400">Lista completa</p>
-              </div>
-              <svg
-                className="ml-auto w-4 h-4 text-slate-300 group-hover:text-emerald-400 transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </Link>
-          </div>
-        </div>
+        <PainelIndicadores />
       </div>
     </div>
   );

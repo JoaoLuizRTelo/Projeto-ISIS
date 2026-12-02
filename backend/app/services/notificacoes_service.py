@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
-from decimal import Decimal
 from typing import Any, Dict, List, Optional, Sequence
 
 from psycopg2.extras import RealDictCursor
 
 from ..db import get_connection
 from ..errors import NotFoundError
+from ..utils.formatacao import formatar_data, formatar_moeda  # noqa: F401 — reexportadas
 from ..utils.serializers import serialize_record
 
 logger = logging.getLogger(__name__)
@@ -34,26 +33,8 @@ PERFIS_FINANCEIRO = ("admin", "secretaria")
 PERFIS_EQUIPE = ("admin", "dentista", "secretaria")
 
 
-def formatar_moeda(valor: Any) -> str:
-    """R$ 1.234,56 — formatação pt-BR sem depender de locale do sistema."""
-    if valor is None:
-        return "R$ 0,00"
-    texto = f"{Decimal(str(valor)):,.2f}"
-    # en-US -> pt-BR: troca separadores em uma passada.
-    texto = texto.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
-    return f"R$ {texto}"
-
-
-def formatar_data(valor: Any) -> str:
-    """dd/mm/aaaa, aceitando date/datetime ou string ISO."""
-    if valor is None:
-        return "—"
-    if isinstance(valor, str):
-        try:
-            valor = date.fromisoformat(valor[:10])
-        except ValueError:
-            return valor
-    return valor.strftime("%d/%m/%Y")
+# `formatar_moeda` / `formatar_data` vivem em utils/formatacao.py e continuam
+# acessíveis por este módulo (os geradores de notificação as chamam assim).
 
 
 # ── Escrita (usada pelos ganchos dos outros serviços) ────────────────────────

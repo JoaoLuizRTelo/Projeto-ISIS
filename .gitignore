@@ -5,8 +5,14 @@ __pycache__/
 *.pyc
 backend/venv/
 backend/*.egg-info/
+FALTA_TCC2.md
+TESTES_FASES_1_2.md
+
 
 # Editor / OS
 .DS_Store
 .vscode/
 .idea/
+
+# Credenciais locais (senha em texto puro)
+CREDENCIAIS_LOGIN.txt

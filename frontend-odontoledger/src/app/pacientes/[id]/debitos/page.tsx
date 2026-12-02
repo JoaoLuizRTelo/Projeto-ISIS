@@ -2,7 +2,20 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { odontoledgerApi } from "@/lib/api";
+import {
+  STATUS_DEBITO_EDITAVEIS,
+  badgeStatusDebito,
+  debitoPendente,
+  rotuloStatusDebito,
+} from "@/lib/statusDebito";
+import {
+  DebitoDuplicado,
+  DecisaoDebitoDuplicado,
+  extrairDebitoDuplicado,
+} from "@/lib/debitoDuplicado";
+import { DebitoDuplicadoDialog } from "@/components/DebitoDuplicadoDialog";
 import { usePermissoes } from "@/store/auth";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -48,15 +61,6 @@ const formatarMoeda = (valor: number) =>
     valor,
   );
 
-const statusOptions = ["pendente", "pago", "vencido", "cancelado"];
-
-const statusBadge: Record<string, string> = {
-  pendente: "bg-yellow-100 text-yellow-700",
-  pago: "bg-green-100 text-green-700",
-  vencido: "bg-red-100 text-red-700",
-  cancelado: "bg-slate-100 text-slate-500",
-};
-
 const novoDebitoVazio = (): NovoDebito => ({
   descricao: "",
   valor_total: "",
@@ -72,6 +76,7 @@ export default function GerenciarDebitosPage() {
 
   const [nomePaciente, setNomePaciente] = useState<string>("");
   const [debitos, setDebitos] = useState<Debito[]>([]);
+  const [totalDevido, setTotalDevido] = useState(0);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -80,6 +85,7 @@ export default function GerenciarDebitosPage() {
   const [mostrarForm, setMostrarForm] = useState(false);
   const [novoDebito, setNovoDebito] = useState<NovoDebito>(novoDebitoVazio());
   const [salvandoNovo, setSalvandoNovo] = useState(false);
+  const [duplicado, setDuplicado] = useState<DebitoDuplicado | null>(null);
 
   // Edição inline
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -104,6 +110,9 @@ export default function GerenciarDebitosPage() {
       ]);
       setNomePaciente(resPac.data.paciente?.nome ?? "");
       setDebitos(resDebitos.data.debitos ?? []);
+      // `valorTotalDebito` da Fig. 4: derivado no backend (SUM do saldo
+      // devedor), não recalculado aqui.
+      setTotalDevido(resDebitos.data.valor_total_debito ?? 0);
       setFormasPagamento(resFormas.data ?? []);
     } catch {
       setErro("Erro ao carregar dados.");
@@ -127,26 +136,44 @@ export default function GerenciarDebitosPage() {
     setNovoDebito((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const salvarNovoDebito = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Passo 6 da Fig. 3: o backend recusa com 409 quando o paciente já tem
+  // pendência; a segunda tentativa leva a decisão (somar ou débito separado).
+  const enviarNovoDebito = async (decisao?: DecisaoDebitoDuplicado) => {
     setSalvandoNovo(true);
     setErro(null);
     try {
-      await odontoledgerApi.debitos.criar({
+      const { data } = await odontoledgerApi.debitos.criar({
         paciente_id: Number(id),
         descricao: novoDebito.descricao,
         valor_total: parseFloat(novoDebito.valor_total),
         data_vencimento: novoDebito.data_vencimento,
+        ...(decisao ?? {}),
       });
+      setDuplicado(null);
       setNovoDebito(novoDebitoVazio());
       setMostrarForm(false);
-      mostrarSucesso("Débito adicionado com sucesso.");
+      mostrarSucesso(
+        data?.incrementado
+          ? "Débito existente aumentado com sucesso."
+          : "Débito adicionado com sucesso.",
+      );
       await carregarDebitos();
     } catch (err: any) {
+      const pendencia = extrairDebitoDuplicado(err);
+      if (pendencia) {
+        setDuplicado(pendencia);
+        return;
+      }
+      setDuplicado(null);
       setErro(err.response?.data?.erro ?? "Erro ao criar débito.");
     } finally {
       setSalvandoNovo(false);
     }
+  };
+
+  const salvarNovoDebito = (e: React.FormEvent) => {
+    e.preventDefault();
+    void enviarNovoDebito();
   };
 
   // ── Edição ─────────────────────────────────────────────────────────────────
@@ -275,21 +302,17 @@ export default function GerenciarDebitosPage() {
     }
   };
 
-  const totalDevido = debitos
-    .filter((d) => d.status !== "pago" && d.status !== "cancelado")
-    .reduce((acc, d) => acc + d.saldo_devedor, 0);
-
   // ── Render ─────────────────────────────────────────────────────────────────
 
   if (loading)
     return (
-      <div className="bg-slate-50 flex items-center justify-center text-slate-400 text-sm">
+      <div className="flex items-center justify-center text-slate-400 text-sm">
         Carregando...
       </div>
     );
 
   return (
-    <div className="bg-slate-50 p-6">
+    <div className="p-6">
       <div className="max-w-3xl mx-auto space-y-5">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between gap-4">
@@ -366,7 +389,7 @@ export default function GerenciarDebitosPage() {
         {mostrarForm && (
           <form
             onSubmit={salvarNovoDebito}
-            className="bg-white rounded-xl shadow p-5 space-y-4 border-l-4 border-blue-500"
+            className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4"
           >
             <h2 className="text-sm font-semibold text-slate-600">
               Novo débito
@@ -451,7 +474,7 @@ export default function GerenciarDebitosPage() {
                 // ── Linha em edição ────────────────────────────────────────
                 <div
                   key={d.id}
-                  className="bg-white rounded-xl shadow p-4 border-l-4 border-yellow-400 space-y-3"
+                  className="bg-amber-50/60 rounded-xl border border-amber-300 p-4 space-y-3"
                 >
                   <p className="text-xs font-semibold text-slate-500 uppercase">
                     Editando débito #{d.id}
@@ -534,9 +557,9 @@ export default function GerenciarDebitosPage() {
                         }
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400"
                       >
-                        {statusOptions.map((s) => (
+                        {STATUS_DEBITO_EDITAVEIS.map((s) => (
                           <option key={s} value={s}>
-                            {s.charAt(0).toUpperCase() + s.slice(1)}
+                            {rotuloStatusDebito(s)}
                           </option>
                         ))}
                       </select>
@@ -572,9 +595,9 @@ export default function GerenciarDebitosPage() {
                           {d.descricao}
                         </p>
                         <span
-                          className={`text-xs px-2 py-0.5 rounded-full ${statusBadge[d.status] ?? "bg-slate-100 text-slate-600"}`}
+                          className={`text-xs px-2 py-0.5 rounded-full ${badgeStatusDebito(d.status)}`}
                         >
-                          {d.status}
+                          {rotuloStatusDebito(d.status)}
                         </span>
                       </div>
                       <div className="flex gap-4 mt-1.5 text-xs text-slate-400 flex-wrap">
@@ -589,17 +612,29 @@ export default function GerenciarDebitosPage() {
                     </div>
                     <p
                       className={`text-base font-bold shrink-0 ${
-                        d.status === "pago" ? "text-green-600" : "text-red-600"
+                        debitoPendente(d) ? "text-red-600" : "text-green-600"
                       }`}
                     >
                       {formatarMoeda(d.saldo_devedor)}
                     </p>
                   </div>
 
+                  {d.status === "parcelado" && (
+                    <p className="border-t border-slate-100 pt-2 text-xs text-slate-500">
+                      O saldo deste débito foi para um acordo de parcelamento —{" "}
+                      <Link
+                        href="/parcelamentos"
+                        className="font-medium text-emerald-700 hover:text-emerald-900"
+                      >
+                        ver parcelas
+                      </Link>
+                      .
+                    </p>
+                  )}
+
                   {/* Botões — ocultos se já pago/cancelado ou sem permissão */}
                   {podeFinanceiro &&
-                    d.status !== "pago" &&
-                    d.status !== "cancelado" &&
+                    debitoPendente(d) &&
                     (pagandoId === d.id ? (
                       // Formulário inline de pagamento
                       <div className="border-t border-slate-100 pt-3 space-y-2">
@@ -704,6 +739,17 @@ export default function GerenciarDebitosPage() {
                         >
                           Editar
                         </button>
+                        {/* CT-002: selecionar o débito → criar parcelamento */}
+                        <button
+                          onClick={() =>
+                            router.push(
+                              `/parcelamentos?paciente_id=${id}&debito_id=${d.id}`,
+                            )
+                          }
+                          className="text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors"
+                        >
+                          Parcelar
+                        </button>
                         <button
                           onClick={() => iniciarPagamento(d)}
                           className="text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 px-2.5 py-1 rounded-lg transition-colors"
@@ -718,6 +764,14 @@ export default function GerenciarDebitosPage() {
           </div>
         )}
       </div>
+
+      <DebitoDuplicadoDialog
+        dados={duplicado}
+        valorNovo={parseFloat(novoDebito.valor_total) || 0}
+        salvando={salvandoNovo}
+        onDecidir={(decisao) => void enviarNovoDebito(decisao)}
+        onCancelar={() => setDuplicado(null)}
+      />
     </div>
   );
 }

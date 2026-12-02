@@ -19,6 +19,7 @@ class APIError(Exception):
         *,
         status_code: int | None = None,
         error_code: str | None = None,
+        detalhes: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         if status_code is not None:
@@ -26,9 +27,15 @@ class APIError(Exception):
         if error_code is not None:
             self.error_code = error_code
         self.message = message
+        # Dados extras para o frontend decidir o que fazer (ex.: a lista de
+        # débitos pendentes quando o cadastro de débito devolve 409).
+        self.detalhes = detalhes
 
     def to_dict(self) -> dict[str, Any]:
-        return {"erro": self.message, "codigo": self.error_code}
+        resposta: dict[str, Any] = {"erro": self.message, "codigo": self.error_code}
+        if self.detalhes is not None:
+            resposta["detalhes"] = self.detalhes
+        return resposta
 
 
 class ValidationError(APIError):

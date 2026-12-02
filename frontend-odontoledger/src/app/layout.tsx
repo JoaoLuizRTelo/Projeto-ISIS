@@ -18,7 +18,7 @@ export default function RootLayout({
 
   return (
     <html lang="pt-BR">
-      <body className={`${inter.className} bg-gray-50`}>
+      <body className={`${inter.className} bg-slate-50`}>
         <QueryClientProvider client={queryClient}>
           <AuthGuard>
             <div className="min-h-screen">

@@ -40,6 +40,14 @@ if not exist "%PROJECT_DIR%frontend-odontoledger\node_modules" (
     )
 )
 
+REM ---------- Rotina diaria (idempotente): vencimentos e avisos do dia ----------
+echo [0/2] Rotina diaria (parcelas vencidas e consultas do dia)...
+cd /d "%PROJECT_DIR%backend"
+call venv\Scripts\python.exe scripts\rotina_diaria.py
+if errorlevel 1 (
+    echo [AVISO] A rotina diaria falhou - veja backend\logs\app.log. O sistema sobe mesmo assim.
+)
+
 echo.
 echo Iniciando aplicacoes...
 echo.

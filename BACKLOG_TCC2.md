@@ -12,7 +12,7 @@
 
 - [x] **Commitar a correção de autenticação.** Feito na fase 2.
 - [x] **Rodar `python backend/scripts/reset_user_passwords.py`.** Já executado — os 4 usuários têm hash `scrypt:32768:8:1$...` real no banco (verificado em 26/08/2026).
-- [ ] ⚠️ **Rotacionar a senha do Neon.** *Continua em aberto e só você pode fazer:* exige o console do Neon. O `.env` saiu do índice em *fase 1* (`76921d3`) mas **continua no histórico do Git** — a credencial `npg_2jTk...` deve ser considerada exposta. Passos: Neon → Project → Roles → `neondb_owner` → *Reset password* → atualizar `DATABASE_URL` no `backend/.env`.
+- [ ] ⚠️ **Rotacionar a senha do Neon.** *Continua em aberto e só você pode fazer:* exige o console do Neon. O `.env` saiu do índice em *fase 1* (`76921d3`) mas **continua no histórico do Git** — a credencial deve ser considerada exposta. Passos: Neon → Project → Roles → `neondb_owner` → *Reset password* → atualizar `DATABASE_URL` no `backend/.env`.
 - [x] **Definir `JWT_SECRET_KEY` real** e conferir o `.env.example`. `JWT_SECRET_KEY` já era real; o `SECRET_KEY` ainda era o placeholder `sua_chave_secreta_super_longa_aqui_123456` e foi rotacionado (48 bytes aleatórios). `.env.example` reescrito com `LOG_LEVEL` e instruções de geração.
 
 ---
@@ -186,9 +186,9 @@ redações prontas para o texto e roteiro de resposta à banca em
 
 ## 12. Requisitos não funcionais
 
-**Hoje:** `backend/app/db.py` abre **uma conexão nova por requisição** (sem pool) — primeiro gargalo esperado nos "20 usuários concorrentes"; o tempo de resposta nunca foi medido, apesar de o log já registrar a duração de cada requisição (`app/__init__.py:47`); a barra lateral fixa com expansão por *hover* não funciona bem em toque.
+**Hoje:** `backend/app/db.py` reaproveita conexões por meio de um **pool próprio** (ver o primeiro item abaixo); o tempo de resposta nunca foi medido, apesar de o log já registrar a duração de cada requisição (`app/__init__.py:47`); a barra lateral fixa com expansão por *hover* não funciona bem em toque.
 
-- [ ] Pool de conexões (`psycopg2.pool` ou PgBouncer)
+- [x] **Pool de conexões.** Pool próprio (classe `_Pool` em `backend/app/db.py`), sem `psycopg2.pool` nem PgBouncer. Guarda até `DB_POOL_OCIOSAS` conexões ociosas por DSN (padrão 10) e reaproveita em ordem LIFO; não limita a concorrência (o excedente é fechado na devolução). Conexão parada há mais de 30 s é testada com `SELECT 1` antes do uso (dentro de uma requisição, o `set_config` da autoria já faz esse teste); conexão morta é descartada e substituída, em até 3 tentativas. `DB_POOL=0` desliga.
 - [ ] Medir tempo de resposta (< 2 s) a partir dos logs já existentes e registrar no TCC
 - [ ] Teste de carga com 20 usuários concorrentes
 - [ ] Menu mobile dedicado e verificação de responsividade em dispositivo real

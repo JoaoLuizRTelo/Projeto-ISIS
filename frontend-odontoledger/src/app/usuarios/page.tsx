@@ -105,7 +105,7 @@ export default function UsuariosPage() {
   if (!isAdmin) return null;
 
   return (
-    <div className="bg-slate-50 min-h-screen p-6">
+    <div className="min-h-screen p-6">
       <div className="max-w-5xl mx-auto">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
